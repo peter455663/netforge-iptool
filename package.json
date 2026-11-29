@@ -1,0 +1,13 @@
+{
+  "name": "netforge-iptool",
+  "version": "2.0.0",
+  "private": true,
+  "description": "NETFORGE — IP, DNS, routing, TLS, website intelligence and developer workbench",
+  "scripts": {
+    "dev": "node dev-server.cjs",
+    "start": "node dev-server.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
