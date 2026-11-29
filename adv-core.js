@@ -668,7 +668,17 @@
       else if (kind === 'txt') NF.exportTXT(title, NF.last.data);
       else if (kind === 'json') NF.exportJSON(title, NF.last.data);
       else if (kind === 'csv') NF.exportCSV(title, NF.last.data);
-      else if (kind === 'pdf') NF.exportPDF(title + ' — NETFORGE report', NF.reportHTML(NF.last.data));
+      else if (kind === 'pdf') {
+        const vals = NF.last.values || {};
+        const target = vals.target || vals.ip || vals.domain || vals.host || vals.url || vals.cidr || '';
+        NF.exportPDF(title + ' — NETFORGE report', NF.last.data, {
+          tool: title,
+          target: String(target).trim() || undefined,
+          source: NF.last.source || undefined,
+          subtitle: (NF.tools.get(NF.last.slug) || {}).desc || 'Report generated from the latest completed check.',
+          panelId: '#nf-out',
+        });
+      }
       return;
     }
     const sec = e.target.closest('[data-nf-secondary]');

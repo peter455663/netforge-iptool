@@ -581,8 +581,30 @@
         for (const m of list) for (const s of m.samples || []) rows.push([m.label, m.type, m.url, s.ts, s.ok ? 'up' : 'down', s.status || '', s.ms || '', s.value || ''].map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(','));
         NF.download('netforge-monitors.csv', rows.join('\n'), 'text/csv');
       } else {
-        const html = list.map((m) => '<h2>' + NF.esc(m.label) + '</h2><p>' + NF.esc(m.url) + ' · ' + m.type + ' · uptime ' + (mon.uptime(m) === null ? '—' : mon.uptime(m) + '%') + '</p>' + NF.reportHTML({ samples: (m.samples || []).slice(-20) })).join('');
-        NF.exportPDF('NETFORGE monitoring report', html);
+        NF.exportPDF('NETFORGE monitoring report', {
+          monitors: list.map((m) => ({
+            monitor: m.label,
+            target: m.url,
+            type: m.type,
+            interval_minutes: m.intervalMinutes,
+            uptime_percent: mon.uptime(m),
+            samples: (m.samples || []).length,
+            last_status: (m.samples || []).length ? ((m.samples[m.samples.length - 1].ok) ? 'up' : 'down') : '—',
+          })),
+          samples: list.flatMap((m) => (m.samples || []).slice(-20).map((s) => ({
+            monitor: m.label,
+            time: s.ts,
+            result: s.ok ? 'up' : 'down',
+            status: s.status || '',
+            latency_ms: s.ms || '',
+            value: s.value || '',
+          }))),
+        }, {
+          tool: 'Network monitoring',
+          source: 'Local browser monitors (localStorage)',
+          subtitle: 'Uptime per monitor and the most recent samples recorded in this browser.',
+          footnote: 'Uptime is calculated from the samples stored in this browser only; it is not a server-side history.',
+        });
       }
       return;
     }

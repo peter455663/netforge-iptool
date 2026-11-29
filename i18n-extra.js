@@ -546,6 +546,7 @@
     ["One self-contained Python file. Run it to start the full website on localhost, with every browser tool and local ICMP ping.", "Egy önálló Python-fájl. Futtatva elindítja a teljes weboldalt a localhoston, minden böngészős eszközzel és helyi ICMP pinggel.", "Eine eigenständige Python-Datei. Ausgeführt startet sie die komplette Website auf localhost – mit allen Browser-Werkzeugen und lokalem ICMP-Ping.", "Un archivo Python independiente. Al ejecutarlo inicia el sitio completo en localhost, con todas las herramientas del navegador y ping ICMP local."],
     ["Complete terminal-based network and OSINT suite with all tools in one interactive menu.", "Teljes terminálalapú hálózati és OSINT-csomag minden eszközzel egy interaktív menüben.", "Komplette terminalbasierte Netzwerk- und OSINT-Suite mit allen Werkzeugen in einem interaktiven Menü.", "Suite completa de red y OSINT en terminal con todas las herramientas en un menú interactivo."],
 
+    ["SAVE PDF", "PDF MENTÉSE", "PDF SPEICHERN", "GUARDAR PDF"],
     /*__MORE_ROWS__*/
   ];
 

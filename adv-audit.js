@@ -256,7 +256,11 @@
       if (kind === 'json') NF.exportJSON('website-audit-' + last.host, data);
       else if (kind === 'txt') NF.exportTXT('website-audit-' + last.host, data);
       else if (kind === 'csv') NF.exportCSV('website-audit-checks', Object.entries(last.checks).flatMap(([area, list]) => list.map((c) => ({ area, check: c.label, status: c.pass ? 'pass' : c.warn ? 'warn' : 'fail', detail: c.detail }))));
-      else if (kind === 'pdf') NF.exportPDF('Website audit — ' + last.site.finalUrl, auditReportHTML(data));
+      else if (kind === 'pdf') NF.exportPDF('Website audit — ' + last.site.finalUrl, data, {
+        tool: 'Website Audit', target: last.host, source: 'Live DNS, TLS and HTTP',
+        subtitle: 'Area scores, individual checks, host facts, TLS, DNS and technologies for the audited site.',
+        hero: { label: 'Overall score', value: data.overall + '% (' + grade(data.overall) + ')', note: last.site.finalUrl },
+      });
       else if (kind === 'copy') NF.copy(JSON.stringify(data.summary, null, 2));
     });
   }

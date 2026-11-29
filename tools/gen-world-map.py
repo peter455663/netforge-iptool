@@ -53,6 +53,22 @@ def rdp(pts, tol):
     return [p for p, k in zip(pts, keep) if k]
 
 
+def rdp_ring(pts, tol):
+    """RDP for a closed ring.
+
+    A ring whose first and last point are identical gives the simplifier a
+    zero-length baseline, so every point measures as distance 0 and the whole
+    ring collapses to two points. Drop the duplicate closing point, simplify
+    the open chain, then close it again.
+    """
+    if len(pts) < 4:
+        return pts
+    if pts[0] == pts[-1]:
+        core = rdp(pts[:-1], tol)
+        return core + [core[0]]
+    return rdp(pts, tol)
+
+
 def ring_area(pts):
     s = 0.0
     for i in range(len(pts) - 1):
@@ -129,7 +145,7 @@ def main():
     for ring in rings:
         for part in split_antimeridian(ring):
             for piece in clip_ring(unwrap(part)):
-                px = rdp([proj(lon, lat) for lon, lat in piece], TOL)
+                px = rdp_ring([proj(lon, lat) for lon, lat in piece], TOL)
                 if len(px) < 3 or ring_area(px) < MIN_AREA:
                     continue
                 points += len(px)
@@ -139,9 +155,9 @@ def main():
     header = (
         '/* NETFORGE - world land outline for the Globalping map.\n'
         '   Generated from Natural Earth 1:110m land (public domain), projected to the\n'
-        '   720x360 equirectangular canvas used by NF.worldMap() and simplified to 0.75 px.\n'
+        '   720x360 equirectangular canvas used by NF.worldMap() and simplified to %.2f px.\n'
         '   Regenerate with tools/gen-world-map.py; do not edit the path by hand. */\n'
-    )
+    ) % TOL
     body = "(function () {\n  'use strict';\n  window.NF_WORLD_PATH = '" + path + "';\n})();\n"
     with open(OUT, 'w', encoding='utf-8', newline='\n') as fh:
         fh.write(header + body)
