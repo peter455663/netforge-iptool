@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """NETFORGE — self-hosted local server.
 
-Serves the same website and the same JSON API as the hosted deployment, with no
-third-party Python packages:
+Serves the static website and the core JSON API (DNS, IP, site, TLS, CT,
+Globalping, playground, monitor, ping) locally, with no third-party Python
+packages. The Community HUB, admin panel and cron/track endpoints need the
+hosted Supabase backend and are not available in this local build:
 
   * static files straight from this directory (all 131 tools),
   * /api/dns, /api/ip, /api/site, /api/tls, /api/ct, /api/globalping,

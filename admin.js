@@ -5,6 +5,14 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let csrf = '';
+  function downloadBlob(filename, content, mime) {
+    const blob = new Blob([content], { type: mime || 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 0);
+  }
 
   async function api(path, opts) {
     opts = opts || {};
@@ -92,8 +100,11 @@
         <div class="sc-stat"><b>${s.comments || 0}</b><span>Comments</span></div>
         <div class="sc-stat"><b>${s.openReports || 0}</b><span>Open reports</span></div>
         <div class="sc-stat"><b>${s.downloads || 0}</b><span>Downloads</span></div>
-        <div class="sc-stat"><b>${s.views || 0}</b><span>Views</span></div>
+        <div class="sc-stat"><b>${s.views || 0}</b><span>Project views</span></div>
+        <div class="sc-stat"><b>${s.pageViews || 0}</b><span>Page views (visits)</span></div>
       </div>
+      <p class="muted" style="margin:8px 0 0">Page views count site-wide visits. NETFORGE does not store IPs, cookies or fingerprints, so unique visitors are not tracked (privacy).</p>
+      <div class="sc-row" style="margin-top:10px"><button class="sc-btn secondary" id="sc-dl-stats">Download stats (JSON)</button></div>
       <div class="sc-card">
         <h3>Recent projects</h3>
         <table class="sc-table"><thead><tr><th>Title</th><th>Author</th><th>Status</th><th>Views</th></tr></thead>
@@ -104,6 +115,8 @@
         <table class="sc-table"><thead><tr><th>Nickname</th><th>Body</th><th>When</th></tr></thead>
         <tbody>${(j.activity || []).map((a) => `<tr><td>${esc(a.nickname)}</td><td>${esc((a.body || '').slice(0, 80))}</td><td>${esc(a.createdAt)}</td></tr>`).join('')}</tbody></table>
       </div>`;
+    const dlBtn = document.getElementById('sc-dl-stats');
+    if (dlBtn) dlBtn.onclick = () => downloadBlob('netforge-dashboard.json', JSON.stringify(j, null, 2), 'application/json');
   }
 
   async function renderProjects(c) {
@@ -212,6 +225,7 @@
   async function renderAnalytics(c) {
     const j = await api('/api/admin?action=analytics&range=30d');
     c.innerHTML = `
+      <div class="sc-row" style="margin-bottom:10px"><button class="sc-btn secondary" id="sc-dl-analytics">Download analytics (JSON)</button></div>
       <div class="sc-card">
         <h3>Daily totals (30d)</h3>
         <table class="sc-table"><thead><tr><th>Date</th><th>Views</th><th>Events</th></tr></thead>
@@ -227,6 +241,8 @@
         <table class="sc-table"><thead><tr><th>Page</th><th>Total</th></tr></thead>
         <tbody>${((j.top && j.top.pages) || []).map((p) => `<tr><td>${esc(p.dimension)}</td><td>${p.total}</td></tr>`).join('')}</tbody></table>
       </div>`;
+    const alBtn = document.getElementById('sc-dl-analytics');
+    if (alBtn) alBtn.onclick = () => downloadBlob('netforge-analytics.json', JSON.stringify(j, null, 2), 'application/json');
   }
 
   async function renderSecurity(c) {

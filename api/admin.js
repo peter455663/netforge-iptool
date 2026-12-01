@@ -95,7 +95,7 @@ async function handleGet(req, res, session) {
   }
 
   if (action === 'dashboard') {
-    const [published, pending, comments, reports, projectReports, commentReports, downloads] = await Promise.all([
+    const [published, pending, comments, reports, projectReports, commentReports, downloads, pageViews] = await Promise.all([
       db.select('community_projects', { select: 'id', where: { status: 'published' }, limit: 1 }),
       db.select('community_projects', { select: 'id', where: { status: 'pending' }, limit: 1 }),
       db.select('project_comments', { select: 'id', where: { status: 'published' }, limit: 1 }),
@@ -103,6 +103,7 @@ async function handleGet(req, res, session) {
       db.select('project_reports', { select: 'id,project_id,reason,details,created_at', where: { status: 'open' }, order: 'created_at.desc', limit: 5 }),
       db.select('comment_reports', { select: 'id,comment_id,reason,details,created_at', where: { status: 'open' }, order: 'created_at.desc', limit: 5 }),
       db.select('community_projects', { select: 'downloads,views', where: { status: 'published' } }),
+      db.select('analytics_events', { select: 'id', where: { event: 'page_view' }, limit: 1 }),
     ]);
     const recent = await db.select('community_projects', {
       select: '*,community_categories(slug,name)',
@@ -126,6 +127,7 @@ async function handleGet(req, res, session) {
         openReports: (reports.count || 0),
         downloads: totals.downloads,
         views: totals.views,
+        pageViews: pageViews.count || 0,
       },
       openReports: {
         projects: projectReports.rows,
