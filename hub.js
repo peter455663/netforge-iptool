@@ -25,6 +25,11 @@
           <h1>NETFORGE HUB</h1>
           <p class="muted">Community tools, scripts, extensions and templates. Upload your own, vote, comment, report. Every file is validated on upload — no executables, no archives.</p>
         </div>
+        <div class="hub-top-actions">
+          <button class="btn btn-primary" id="hub-ask-help">+ Ask for help</button>
+          <button class="btn" id="hub-report-site">⚠ Report an issue / bug</button>
+        </div>
+        <div id="hub-help" class="hub-help"></div>
         <div class="hub-stats" id="hub-stats"></div>
         <div class="hub-toolbar">
           <input type="search" id="hub-q" placeholder="Search projects, authors, tags…" />
@@ -55,6 +60,75 @@
         <div class="stat"><b>${s.comments || 0}</b><span>comments</span></div>
         <div class="stat"><b>${s.votes || 0}</b><span>votes</span></div>`;
     } catch (_) {}
+  }
+
+  async function loadHelp() {
+    const el = document.getElementById('hub-help');
+    if (!el) return;
+    try {
+      const j = await api('/api/hub?action=help');
+      const reqs = j.requests || [];
+      el.innerHTML = `
+        <div class="hub-help-head"><h3>Help requests</h3><span class="muted">Reddit-style: ask, vote, get answers.</span></div>
+        <div id="hub-help-list" class="hub-help-list">
+          ${reqs.length ? reqs.map((r) => `
+            <article class="hub-help-item" data-id="${esc(r.id)}">
+              <div class="hub-help-vote">
+                <button class="btn btn-mini" data-help-vote="${esc(r.id)}">▲ ${r.upvotes || 0}</button>
+              </div>
+              <div class="hub-help-body">
+                <h4>${esc(r.title)}</h4>
+                <p class="muted">by ${esc(r.nickname)} · ${esc(r.createdAt)}</p>
+                <p>${esc(r.body)}</p>
+              </div>
+            </article>`).join('') : '<p class="muted">No help requests yet. Be the first to ask.</p>'}
+        </div>`;
+      el.querySelectorAll('[data-help-vote]').forEach((b) => {
+        b.onclick = async (e) => {
+          e.stopPropagation();
+          const id = b.dataset.helpVote;
+          try { const r = await api('/api/hub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'help.vote', id }) }); b.textContent = '▲ ' + r.upvotes; } catch (err) { toast(err.message); }
+        };
+      });
+    } catch (_) { el.innerHTML = ''; }
+  }
+
+  function openHelpForm() {
+    const el = document.getElementById('hub-help');
+    if (!el) return;
+    el.innerHTML = `
+      <div class="hub-help-form">
+        <h3>Ask for help</h3>
+        <input id="hh-nick" placeholder="Nickname" maxlength="40" />
+        <input id="hh-title" placeholder="Title (what you need help with)" maxlength="160" />
+        <textarea id="hh-body" placeholder="Describe the problem…" rows="4"></textarea>
+        <div class="hub-run-row">
+          <button class="btn btn-primary" id="hh-submit">Post request</button>
+          <button class="btn" id="hh-cancel">Cancel</button>
+        </div>
+      </div>`;
+    document.getElementById('hh-cancel').onclick = () => loadHelp();
+    document.getElementById('hh-submit').onclick = async () => {
+      const nick = document.getElementById('hh-nick').value.trim();
+      const title = document.getElementById('hh-title').value.trim();
+      const body = document.getElementById('hh-body').value.trim();
+      try {
+        await api('/api/hub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'help.submit', nickname: nick, title, body }) });
+        toast('Help request posted.');
+        loadHelp();
+      } catch (e) { toast(e.message); }
+    };
+  }
+
+  function openReportForm() {
+    const reason = prompt('What are you reporting? (bug / feature / abuse / other)');
+    if (!reason) return;
+    const kind = ['bug', 'feature', 'abuse', 'other'].includes(reason.toLowerCase()) ? reason.toLowerCase() : 'bug';
+    const details = prompt('Describe the issue (optional):') || 'No details provided.';
+    const nickname = prompt('Your nickname (optional):') || 'anonymous';
+    api('/api/hub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'report', target: 'site', kind, details, nickname }) })
+      .then(() => toast('Report received. A moderator will review it.'))
+      .catch((e) => toast(e.message));
   }
 
   async function loadCategories() {
@@ -138,6 +212,10 @@
     if (cat) cat.addEventListener('change', () => { state.category = cat.value; state.page = 1; loadFeed(); });
     const newBtn = document.getElementById('hub-new');
     if (newBtn) newBtn.addEventListener('click', () => openSubmit());
+    const askBtn = document.getElementById('hub-ask-help');
+    if (askBtn) askBtn.addEventListener('click', () => openHelpForm());
+    const repBtn = document.getElementById('hub-report-site');
+    if (repBtn) repBtn.addEventListener('click', () => openReportForm());
     const pager = document.getElementById('hub-pager');
     if (pager) pager.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-dir]');
@@ -348,6 +426,7 @@
     bindShellEvents();
     loadStats();
     loadCategories();
+    loadHelp();
     loadFeed();
   }
 

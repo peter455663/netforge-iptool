@@ -78,3 +78,46 @@ const nfResultAndWiRows=[
 ];
 for(const [key,hu,de,es] of nfResultAndWiRows){nfHu[key]=hu;nfDe[key]=de;nfEs[key]=es}
 nfTranslate();
+
+/* NETFORGE — admin panel + HUB help/report + privacy (auto-added translations) */
+(function () {
+  const rows = [
+    ["Administrator sign in", "Adminisztrátori bejelentkezés", "Administrator-Anmeldung", "Inicio de sesión del administrador"],
+    ["Username, password and a 6-digit TOTP code.", "Felhasználónév, jelszó és 6 számjegyű TOTP kód.", "Benutzername, Passwort und 6-stelliger TOTP-Code.", "Usuario, contraseña y código TOTP de 6 dígitos."],
+    ["Username", "Felhasználónév", "Benutzername", "Usuario"],
+    ["Password", "Jelszó", "Passwort", "Contraseña"],
+    ["TOTP code", "TOTP kód", "TOTP-Code", "Código TOTP"],
+    ["Sign in", "Bejelentkezés", "Anmelden", "Iniciar sesión"],
+    ["Log out", "Kijelentkezés", "Abmelden", "Cerrar sesión"],
+    ["Dashboard", "Vezérlőpult", "Dashboard", "Panel"],
+    ["Projects", "Projektek", "Projekte", "Proyectos"],
+    ["Comments", "Hozzászólások", "Kommentare", "Comentarios"],
+    ["Reports", "Jelentések", "Berichte", "Informes"],
+    ["Analytics", "Analitika", "Analyse", "Analítica"],
+    ["Security", "Biztonság", "Sicherheit", "Seguridad"],
+    ["Settings", "Beállítások", "Einstellungen", "Configuración"],
+    ["Download stats (JSON)", "Statisztikák letöltése (JSON)", "Statistiken herunterladen (JSON)", "Descargar estadísticas (JSON)"],
+    ["Download analytics (JSON)", "Analitika letöltése (JSON)", "Analyse herunterladen (JSON)", "Descargar analítica (JSON)"],
+    ["Page views (visits)", "Oldalnézetek (látogatások)", "Seitenaufrufe (Besuche)", "Vistas de página (visitas)"],
+    ["Project views", "Projektnézetek", "Projektansichten", "Vistas de proyecto"],
+    ["Open reports", "Nyitott jelentések", "Offene Berichte", "Informes abiertos"],
+    ["+ Ask for help", "+ Segítségkérés", "+ Hilfe anfragen", "+ Pedir ayuda"],
+    ["⚠ Report an issue / bug", "⚠ Hibabejelentés", "⚠ Problem melden", "⚠ Reportar un problema"],
+    ["Help requests", "Segítségkérések", "Hilfeanfragen", "Solicitudes de ayuda"],
+    ["Reddit-style: ask, vote, get answers.", "Reddit-szerű: kérdezz, szavazz, kapj választ.", "Reddit-Stil: fragen, abstimmen, Antworten erhalten.", "Estilo Reddit: pregunta, vota, recibe respuestas."],
+    ["Ask for help", "Segítségkérés", "Hilfe anfragen", "Pedir ayuda"],
+    ["Title (what you need help with)", "Cím (miben kérsz segítséget)", "Titel (wobei du Hilfe brauchst)", "Título (en qué necesitas ayuda)"],
+    ["Describe the problem…", "Írd le a problémát…", "Beschreibe das Problem…", "Describe el problema…"],
+    ["Post request", "Posztolás", "Anfrage posten", "Publicar solicitud"],
+    ["Cancel", "Mégse", "Abbrechen", "Cancelar"],
+    ["Site / bug reports", "Oldal- / hibajelentések", "Seiten- / Fehlerberichte", "Informes del sitio / errores"],
+    ["Page views count site-wide visits. NETFORGE does not store IPs, cookies or fingerprints, so unique visitors are not tracked (privacy).", "Az oldalnézetek a teljes weboldal látogatásait számolják. A NETFORGE nem tárol IP-címet, cookie-t vagy fingerprintet, ezért egyedi látogatók nem követhetők (adatvédelem).", "Seitenaufrufe zählen die Besuche der gesamten Website. NETFORGE speichert keine IP-Adressen, Cookies oder Fingerprints, daher können keine eindeutigen Besucher erfasst werden (Datenschutz).", "Las vistas de página cuentan las visitas de todo el sitio. NETFORGE no almacena IP, cookies ni huellas, por lo que no se rastrean visitantes únicos (privacidad)."],
+  ];
+  const nfHu = window.nfHu; const nfDe = window.nfDe; const nfEs = window.nfEs;
+  // language.js defines these as consts in its own scope; fall back to globals if present
+  const H = (typeof nfHu !== 'undefined') ? nfHu : (window.nfHu || {});
+  const D = (typeof nfDe !== 'undefined') ? nfDe : (window.nfDe || {});
+  const E = (typeof nfEs !== 'undefined') ? nfEs : (window.nfEs || {});
+  for (const [k, hu, de, es] of rows) { H[k] = hu; D[k] = de; E[k] = es; }
+  if (typeof nfTranslate === 'function') nfTranslate();
+})();

@@ -147,7 +147,7 @@ body.light .ext-stage, body.light .ext-stage-bar { background: #f4f7f5; }
 @media (max-width: 900px) {
   .hub-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hub-featured-grid { grid-template-columns: 1fr; }
-  .hub-feed { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hub-feed { grid-template-columns: 1fr; }
   .ext-perms { grid-template-columns: 1fr; }
 }
 @media (max-width: 620px) {
