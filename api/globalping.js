@@ -6,6 +6,7 @@
 const net = require('node:net');
 const { httpFetch, json, fail, guard, query: qs, rateLimit, sendError, readJsonBody } = require('../lib/http');
 const { resolvePublicTarget, ipBlocked } = require('../lib/ssrf');
+const siteHandler = require('../lib/site-api');
 
 const API = 'https://api.globalping.io/v1';
 const TYPES = ['ping', 'traceroute', 'dns', 'http', 'mtr'];
@@ -32,6 +33,8 @@ async function validateTarget(target, type) {
 }
 
 module.exports = async function handler(req, res) {
+  const routed = new URL(req.url || '/', 'http://netforge.local').searchParams.get('__nf_route');
+  if (routed === 'site') return siteHandler(req, res);
   if (!guard(req, res, ['GET', 'POST'])) return;
   const limiter = rateLimit(req, 'globalping', 12, 60000);
   if (!limiter.ok) return fail(res, 429, 'Rate limit reached for Globalping measurements. Wait a minute or add a GLOBALPING_TOKEN.');
