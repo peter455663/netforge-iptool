@@ -434,55 +434,65 @@ async function handlePost(req, res, body) {
   }
 
   if (action === 'report.resolve') {
-    const id = String(body.id || '');
     const kind = String(body.kind || 'project');
+    const id = String(body.id || '');
+    const status = ['resolved', 'dismissed'].includes(String(body.status)) ? String(body.status) : 'resolved';
     const table = kind === 'comment' ? 'comment_reports' : kind === 'site' ? 'site_reports' : 'project_reports';
-    const rows = await db.update(table, { id }, { status: String(body.status || 'resolved') });
+    const rows = await db.update(table, { id }, { status, resolved_at: new Date().toISOString() });
     if (!rows[0]) return fail(res, 404, 'Report not found.');
-    await audit('report.resolve', kind + '_report', id, { status: body.status });
+    await audit('report.' + status, kind === 'comment' ? 'comment_report' : kind === 'site' ? 'site_report' : 'project_report', id, {});
     return json(res, 200, { ok: true });
   }
 
   if (action === 'settings.update') {
-    const key = String(body.key || '');
-    const value = body.value;
-    if (!key) return fail(res, 400, 'Setting key is required.');
-    await db.insert('platform_settings', { key, value: String(value) }, { returning: false }).catch(async () => {
-      await db.update('platform_settings', { key }, { value: String(value) });
-    });
-    await audit('settings.update', 'setting', key, { value });
-    return json(res, 200, { ok: true });
+    const patch = body.settings && typeof body.settings === 'object' ? body.settings : null;
+    if (!patch) return fail(res, 400, 'settings object expected.');
+    const allowed = new Set(['moderation_mode', 'max_upload_bytes', 'max_project_files', 'comment_moderation',
+      'upload_rate_limit', 'vote_rate_limit', 'comment_rate_limit', 'analytics_retention_days', 'community_rules', 'admin_allowed_ips']);
+    const changed = [];
+    for (const [key, value] of Object.entries(patch)) {
+      if (!allowed.has(key)) continue;
+      if (key === 'moderation_mode' && !['open', 'review'].includes(value)) return fail(res, 400, 'moderation_mode must be open or review.');
+      if (key === 'comment_moderation' && !['open', 'review'].includes(value)) return fail(res, 400, 'comment_moderation must be open or review.');
+      await db.insert('platform_settings', { key, value }, { returning: false }).catch(async () => {
+        await db.update('platform_settings', { key }, { value, updated_at: new Date().toISOString() });
+      });
+      changed.push(key);
+    }
+    await audit('settings.update', 'platform', null, { changed });
+    return json(res, 200, { ok: true, changed });
   }
 
-  if (action === 'account.password') {
-    // Placeholder: password rotation is done via env vars in this deployment model.
-    return fail(res, 501, 'Password rotation is managed via ADMIN_PASSWORD_HASH environment variable.');
+  if (action === 'maintenance') {
+    const what = String(body.what || '');
+    if (what === 'purge') {
+      const result = await db.rpc('purge_expired_data', { p_analytics_days: 400 });
+      await audit('maintenance.purge', 'platform', null, result || {});
+      return json(res, 200, { ok: true, result });
+    }
+    if (what === 'rollup') {
+      const result = await db.rpc('rollup_analytics', { p_days: 7 });
+      return json(res, 200, { ok: true, result });
+    }
+    return fail(res, 400, 'Unknown maintenance action.');
   }
 
   return fail(res, 400, 'Unknown action.');
 }
 
-/* ---------------------------------------------------------------- export */
-
 module.exports = async function handler(req, res) {
   if (!guard(req, res, ['GET', 'POST'])) return;
-  if (!db.configured()) {
-    return fail(res, 503, 'The administration API is not configured (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).');
-  }
   try {
     if (req.method === 'GET') {
-      const session = await auth.requireAdmin(db, req);
+      const session = await auth.requireAdmin(db, req, { mutating: false });
       if (!session.ok) return fail(res, session.status || 401, session.error);
       return await handleGet(req, res, session);
     }
     const body = await readJson(req, MAX_BODY);
-    if (body.action === 'login') return await handlePost(req, res, body);
-    const session = await auth.requireAdmin(db, req, { mutating: true });
-    if (!session.ok) return fail(res, session.status || 401, session.error);
     return await handlePost(req, res, body);
   } catch (err) {
     const status = (err && err.status) || 500;
     if (status >= 500) console.error('[api:admin]', err && err.message);
-    return fail(res, status, status >= 500 ? 'The administration service hit an unexpected error. Please retry.' : err.message);
+    return fail(res, status, status >= 500 ? 'The admin service hit an unexpected error.' : err.message);
   }
 };
