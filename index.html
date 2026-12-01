@@ -14,13 +14,14 @@
   <link rel="stylesheet" href="details.css" />
   <link rel="stylesheet" href="colorful.css" />
   <link rel="stylesheet" href="advanced.css" />
+  <link rel="stylesheet" href="hub.css" />
 </head>
 <body>
   <div class="shell">
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#home" aria-label="NETFORGE home"><span class="brand-mark">N<span>F</span></span><span>NETFORGE<small>NETWORK WORKBENCH</small></span></a>
       <div class="side-label">WORKSPACE</div>
-      <nav class="primary-nav"><a href="#home" data-page="home" class="nav-link active"><i>⌂</i> Overview</a><a href="#tools" data-page="tools" class="nav-link"><i>⌘</i> All tools <b>131</b></a><a href="#scripts" data-page="scripts" class="nav-link"><i>⇩</i> Script library</a><a href="#speedtest" data-page="speedtest" class="nav-link"><i>◉</i> Internet speed test</a><a href="#intelligence" data-page="intelligence" class="nav-link"><i>◎</i> Website Intelligence</a></nav>
+      <nav class="primary-nav"><a href="#home" data-page="home" class="nav-link active"><i>⌂</i> Overview</a><a href="#tools" data-page="tools" class="nav-link"><i>⌘</i> All tools <b>131</b></a><a href="#scripts" data-page="scripts" class="nav-link"><i>⇩</i> Script library</a><a href="#speedtest" data-page="speedtest" class="nav-link"><i>◉</i> Internet speed test</a><a href="#intelligence" data-page="intelligence" class="nav-link"><i>◎</i> Website Intelligence</a><a href="#hub" data-page="hub" class="nav-link"><i>◈</i> Community HUB</a><a href="#extensions" data-page="extensions" class="nav-link"><i>◫</i> My extensions <b id="ext-count" hidden></b></a></nav>
       <div class="side-label category-label">PLATFORM</div>
       <nav class="primary-nav platform-nav">
         <a href="#command" data-page="command" class="nav-link"><i>⌗</i> Command center</a>
@@ -42,7 +43,7 @@
     <main class="main">
       <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="Open menu">☰</button><div class="breadcrumb">NETFORGE <span>/</span> <strong id="crumb">Overview</strong></div><div class="top-actions"><label class="global-search"><span>⌕</span><input id="global-search" type="search" placeholder="Search tools…" autocomplete="off"/><kbd>⌘ K</kbd></label><button class="icon-button" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">◐</button><span class="live-badge"><i></i> LIVE</span></div></header>
       <div id="app" class="content"></div>
-      <footer><span>NETFORGE <span class="muted">· 131 independent network tools</span></span><div><a href="#privacy">Privacy</a><a href="#about">About</a><a href="#docs">Documentation</a></div></footer>
+      <footer><span>NETFORGE <span class="muted">· 131 independent network tools</span></span><div><a href="#privacy">Privacy</a><a href="#about">About</a><a href="#docs">Documentation</a><a href="/secure-control">Admin</a></div></footer>
     </main>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -69,6 +70,8 @@
   <script src="adv-i18n.js" defer></script>
   <script src="i18n-extra.js" defer></script>
   <script src="report-pdf.js" defer></script>
+  <script src="hub.js" defer></script>
+  <script src="hub-ext.js" defer></script>
 </body>
 </html>
 
