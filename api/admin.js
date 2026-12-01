@@ -95,11 +95,12 @@ async function handleGet(req, res, session) {
   }
 
   if (action === 'dashboard') {
-    const [published, pending, comments, reports, projectReports, commentReports, downloads, pageViews] = await Promise.all([
+    const [published, pending, comments, reports, siteReports, projectReports, commentReports, downloads, pageViews] = await Promise.all([
       db.select('community_projects', { select: 'id', where: { status: 'published' }, limit: 1 }),
       db.select('community_projects', { select: 'id', where: { status: 'pending' }, limit: 1 }),
       db.select('project_comments', { select: 'id', where: { status: 'published' }, limit: 1 }),
       db.select('project_reports', { select: 'id', where: { status: 'open' }, limit: 1 }),
+      db.select('site_reports', { select: 'id', where: { status: 'open' }, limit: 1 }),
       db.select('project_reports', { select: 'id,project_id,reason,details,created_at', where: { status: 'open' }, order: 'created_at.desc', limit: 5 }),
       db.select('comment_reports', { select: 'id,comment_id,reason,details,created_at', where: { status: 'open' }, order: 'created_at.desc', limit: 5 }),
       db.select('community_projects', { select: 'downloads,views', where: { status: 'published' } }),
@@ -112,7 +113,9 @@ async function handleGet(req, res, session) {
     });
     const activity = await db.select('project_comments', { order: 'created_at.desc', limit: 6 });
     const security = await db.select('admin_login_attempts', { order: 'created_at.desc', limit: 6 });
-    const series = await db.rpc('analytics_daily', { p_from: range(new URLSearchParams('range=7d')).from, p_to: new Date().toISOString().slice(0, 10) }).catch(() => []);
+    const sevenDaysAgo = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+    const today = new Date().toISOString().slice(0, 10);
+    const series = await db.rpc('analytics_daily', { p_from: sevenDaysAgo, p_to: today }).catch(() => []);
     const totals = { downloads: 0, views: 0 };
     for (const row of downloads.rows) {
       totals.downloads += Number(row.downloads || 0);
@@ -124,7 +127,7 @@ async function handleGet(req, res, session) {
         published: published.count || 0,
         pending: pending.count || 0,
         comments: comments.count || 0,
-        openReports: (reports.count || 0),
+        openReports: (reports.count || 0) + (siteReports.count || 0),
         downloads: totals.downloads,
         views: totals.views,
         pageViews: pageViews.count || 0,
@@ -205,9 +208,10 @@ async function handleGet(req, res, session) {
   if (action === 'reports') {
     const status = String(params.get('status') || 'open');
     const where = ['open', 'resolved', 'dismissed'].includes(status) ? { status } : {};
-    const [projects, comments] = await Promise.all([
+    const [projects, comments, site] = await Promise.all([
       db.select('project_reports', { where, order: 'created_at.desc', limit: 50 }),
       db.select('comment_reports', { where, order: 'created_at.desc', limit: 50 }),
+      db.select('site_reports', { where, order: 'created_at.desc', limit: 50 }),
     ]);
     const projectIds = [...new Set(projects.rows.map((r) => r.project_id))];
     const commentIds = [...new Set(comments.rows.map((r) => r.comment_id))];
@@ -221,6 +225,7 @@ async function handleGet(req, res, session) {
       ok: true,
       projectReports: projects.rows.map((r) => Object.assign({}, r, { project: pById[r.project_id] || null })),
       commentReports: comments.rows.map((r) => Object.assign({}, r, { comment: cById[r.comment_id] || null })),
+      siteReports: site.rows,
     }, { cache: 0 });
   }
 
@@ -286,13 +291,37 @@ async function handlePost(req, res, body) {
 
   if (action === 'login') {
     const cfg = adminConfig();
+    // IP allowlist (env ADMIN_ALLOWED_IPS or platform setting admin_allowed_ips).
+    const allowedIps = await auth.adminAllowedIps(db);
+    if (allowedIps.configured) {
+      if (!allowedIps.ips.length) {
+        return fail(res, 403, 'Admin IP allowlist is configured but empty. Fix ADMIN_ALLOWED_IPS.');
+      }
+      const ip = auth.clientIp(req);
+      if (!auth.ipAllowed(ip, allowedIps.ips)) {
+        await audit('admin.login.blocked-ip', 'admin', cfg.username, { ip });
+        return fail(res, 403, 'Access from this IP address is not allowed.');
+      }
+    }
     if (!cfg.passwordHash || !cfg.totpSecret) {
       return fail(res, 503, 'Administrator login is not configured. Set ADMIN_PASSWORD_HASH and ADMIN_TOTP_SECRET in the deployment environment.');
+    }
+    // Per-account lockout check (server-side, persistent).
+    const MAX_ACCOUNT_FAILURES = 5;
+    const ACCOUNT_LOCKOUT_MS = 15 * 60 * 1000;
+    let userRow = null;
+    try {
+      const { rows } = await db.select('admin_users', { where: { username: cfg.username }, limit: 1 });
+      userRow = rows && rows[0] ? rows[0] : null;
+    } catch (_) { userRow = null; }
+    if (userRow && userRow.locked_until && new Date(userRow.locked_until).getTime() > Date.now()) {
+      // Do not reveal lockout specifics; generic message.
+      return fail(res, 429, 'Invalid credentials or code.');
     }
     const ip = auth.clientIp(req);
     const allowed = await auth.consumeLimit(db, 'admin-login', auth.pseudonym('login-ip', ip, true), auth.LOGIN_WINDOW_SECONDS, auth.MAX_FAILED_LOGINS);
     if (!allowed) {
-      await db.insert('admin_login_attempts', { ip_hash: auth.pseudonym('login-ip', ip, true), ok: false, reason: 'rate-limited' }, { returning: false }).catch(() => {});
+      await db.insert('admin_login_attempts', { ip_hash: null, ok: false, reason: 'rate-limited' }, { returning: false }).catch(() => {});
       return fail(res, 429, 'Too many login attempts. Wait 15 minutes and try again.');
     }
     const username = String(body.username || cfg.username);
@@ -302,25 +331,39 @@ async function handlePost(req, res, body) {
     if (!passwordOk || !totpOk || !usernameOk) {
       await Promise.all([
         db.insert('admin_login_attempts', {
-          ip_hash: auth.pseudonym('login-ip', ip, true),
+          ip_hash: null,
           ok: false,
           reason: !passwordOk ? 'bad-password' : !totpOk ? 'bad-totp' : 'bad-username',
         }, { returning: false }).catch(() => {}),
         audit('admin.login.failed', 'admin', cfg.username, { reason: !passwordOk ? 'bad-password' : !totpOk ? 'bad-totp' : 'bad-username' }),
       ]);
+      // Per-account failure tracking + lockout.
+      try {
+        if (!userRow) {
+          const inserted = await db.insert('admin_users', { username: cfg.username, failed_attempts: 1 }, { returning: true }).catch(() => null);
+          userRow = inserted && inserted[0] ? inserted[0] : null;
+        } else {
+          const nextCount = Number(userRow.failed_attempts || 0) + 1;
+          const patch = { failed_attempts: nextCount };
+          if (nextCount >= MAX_ACCOUNT_FAILURES) {
+            patch.locked_until = new Date(Date.now() + ACCOUNT_LOCKOUT_MS).toISOString();
+          }
+          await db.update('admin_users', { id: userRow.id }, patch).catch(() => {});
+        }
+      } catch (_) {}
       return fail(res, 401, 'Invalid credentials or code.');
     }
 
     const created = await auth.createSession(db, req);
-    await db.insert('admin_login_attempts', { ip_hash: auth.pseudonym('login-ip', ip, true), ok: true, reason: 'success' }, { returning: false }).catch(() => {});
+    await db.insert('admin_login_attempts', { ip_hash: null, ok: true, reason: 'success' }, { returning: false }).catch(() => {});
     const secure = auth.isSecureRequest(req);
     auth.appendCookie(res, auth.serializeCookie(auth.SESSION_COOKIE, created.token, { maxAge: created.ttl, secure, httpOnly: true, sameSite: 'Strict' }));
     auth.appendCookie(res, auth.serializeCookie(auth.CSRF_COOKIE, created.csrf, { maxAge: created.ttl, secure, httpOnly: false, sameSite: 'Strict' }));
     const { rows } = await db.select('admin_users', { where: { username: cfg.username }, limit: 1 });
     if (!rows[0]) {
-      await db.insert('admin_users', { username: cfg.username }, { returning: false }).catch(() => {});
+      await db.insert('admin_users', { username: cfg.username, failed_attempts: 0, last_login_at: new Date().toISOString() }, { returning: false }).catch(() => {});
     } else {
-      await db.update('admin_users', { id: rows[0].id }, { last_login_at: new Date().toISOString() }).catch(() => {});
+      await db.update('admin_users', { id: rows[0].id }, { failed_attempts: 0, locked_until: null, last_login_at: new Date().toISOString() }).catch(() => {});
     }
     await audit('admin.login', 'admin', cfg.username, {});
     return json(res, 200, { ok: true, csrf: created.csrf, expiresAt: created.session ? created.session.expires_at : null });
@@ -391,65 +434,55 @@ async function handlePost(req, res, body) {
   }
 
   if (action === 'report.resolve') {
-    const kind = String(body.kind || 'project');
     const id = String(body.id || '');
-    const status = ['resolved', 'dismissed'].includes(String(body.status)) ? String(body.status) : 'resolved';
-    const table = kind === 'comment' ? 'comment_reports' : 'project_reports';
-    const rows = await db.update(table, { id }, { status, resolved_at: new Date().toISOString() });
+    const kind = String(body.kind || 'project');
+    const table = kind === 'comment' ? 'comment_reports' : kind === 'site' ? 'site_reports' : 'project_reports';
+    const rows = await db.update(table, { id }, { status: String(body.status || 'resolved') });
     if (!rows[0]) return fail(res, 404, 'Report not found.');
-    await audit('report.' + status, kind === 'comment' ? 'comment_report' : 'project_report', id, {});
+    await audit('report.resolve', kind + '_report', id, { status: body.status });
     return json(res, 200, { ok: true });
   }
 
   if (action === 'settings.update') {
-    const patch = body.settings && typeof body.settings === 'object' ? body.settings : null;
-    if (!patch) return fail(res, 400, 'settings object expected.');
-    const allowed = new Set(['moderation_mode', 'max_upload_bytes', 'max_project_files', 'comment_moderation',
-      'upload_rate_limit', 'vote_rate_limit', 'comment_rate_limit', 'analytics_retention_days', 'community_rules']);
-    const changed = [];
-    for (const [key, value] of Object.entries(patch)) {
-      if (!allowed.has(key)) continue;
-      if (key === 'moderation_mode' && !['open', 'review'].includes(value)) return fail(res, 400, 'moderation_mode must be open or review.');
-      if (key === 'comment_moderation' && !['open', 'review'].includes(value)) return fail(res, 400, 'comment_moderation must be open or review.');
-      await db.insert('platform_settings', { key, value }, { returning: false }).catch(async () => {
-        await db.update('platform_settings', { key }, { value, updated_at: new Date().toISOString() });
-      });
-      changed.push(key);
-    }
-    await audit('settings.update', 'platform', null, { changed });
-    return json(res, 200, { ok: true, changed });
+    const key = String(body.key || '');
+    const value = body.value;
+    if (!key) return fail(res, 400, 'Setting key is required.');
+    await db.insert('platform_settings', { key, value: String(value) }, { returning: false }).catch(async () => {
+      await db.update('platform_settings', { key }, { value: String(value) });
+    });
+    await audit('settings.update', 'setting', key, { value });
+    return json(res, 200, { ok: true });
   }
 
-  if (action === 'maintenance') {
-    const what = String(body.what || '');
-    if (what === 'purge') {
-      const result = await db.rpc('purge_expired_data', { p_analytics_days: 400 });
-      await audit('maintenance.purge', 'platform', null, result || {});
-      return json(res, 200, { ok: true, result });
-    }
-    if (what === 'rollup') {
-      const result = await db.rpc('rollup_analytics', { p_days: 7 });
-      return json(res, 200, { ok: true, result });
-    }
-    return fail(res, 400, 'Unknown maintenance action.');
+  if (action === 'account.password') {
+    // Placeholder: password rotation is done via env vars in this deployment model.
+    return fail(res, 501, 'Password rotation is managed via ADMIN_PASSWORD_HASH environment variable.');
   }
 
   return fail(res, 400, 'Unknown action.');
 }
 
+/* ---------------------------------------------------------------- export */
+
 module.exports = async function handler(req, res) {
   if (!guard(req, res, ['GET', 'POST'])) return;
+  if (!db.configured()) {
+    return fail(res, 503, 'The administration API is not configured (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).');
+  }
   try {
     if (req.method === 'GET') {
-      const session = await auth.requireAdmin(db, req, { mutating: false });
+      const session = await auth.requireAdmin(db, req);
       if (!session.ok) return fail(res, session.status || 401, session.error);
       return await handleGet(req, res, session);
     }
     const body = await readJson(req, MAX_BODY);
+    if (body.action === 'login') return await handlePost(req, res, body);
+    const session = await auth.requireAdmin(db, req, { mutating: true });
+    if (!session.ok) return fail(res, session.status || 401, session.error);
     return await handlePost(req, res, body);
   } catch (err) {
     const status = (err && err.status) || 500;
     if (status >= 500) console.error('[api:admin]', err && err.message);
-    return fail(res, status, status >= 500 ? 'The admin service hit an unexpected error.' : err.message);
+    return fail(res, status, status >= 500 ? 'The administration service hit an unexpected error. Please retry.' : err.message);
   }
 };
