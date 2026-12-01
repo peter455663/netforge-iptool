@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>NETFORGE — Secure Control</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="modern.css" />
+  <style>
+    body { background: #0b1211; color: #e6f0ee; font-family: Manrope, sans-serif; margin: 0; }
+    .sc-shell { max-width: 1180px; margin: 0 auto; padding: 24px; }
+    .sc-card { background: #121a19; border: 1px solid #1f2b29; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+    .sc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+    .sc-stat { background: #0f1615; border: 1px solid #1f2b29; border-radius: 10px; padding: 14px; }
+    .sc-stat b { font-size: 22px; display: block; }
+    .sc-stat span { color: #8aa6a1; font-size: 12px; }
+    .sc-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .sc-input { background: #0f1615; border: 1px solid #1f2b29; color: #e6f0ee; padding: 8px 10px; border-radius: 8px; }
+    .sc-btn { background: #2dd4bf; color: #0b1211; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .sc-btn.secondary { background: #1f2b29; color: #e6f0ee; }
+    .sc-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .sc-table th, .sc-table td { padding: 8px 10px; border-bottom: 1px solid #1f2b29; text-align: left; }
+    .sc-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .sc-tab { background: #1f2b29; color: #e6f0ee; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+    .sc-tab.active { background: #2dd4bf; color: #0b1211; }
+    .sc-login { max-width: 360px; margin: 80px auto; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="sc-shell">
+    <header style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+      <h1 style="margin:0">NETFORGE · Secure Control</h1>
+      <div class="sc-row">
+        <span id="sc-user" class="muted"></span>
+        <button class="sc-btn secondary" id="sc-logout">Log out</button>
+      </div>
+    </header>
+
+    <div id="sc-login" class="sc-card sc-login">
+      <h2>Administrator sign in</h2>
+      <p class="muted">Username, password and a 6-digit TOTP code.</p>
+      <div class="sc-row" style="flex-direction:column;align-items:stretch">
+        <input class="sc-input" id="sc-username" placeholder="Username" autocomplete="username" />
+        <input class="sc-input" id="sc-password" type="password" placeholder="Password" autocomplete="current-password" />
+        <input class="sc-input" id="sc-code" placeholder="TOTP code" inputmode="numeric" autocomplete="one-time-code" />
+        <button class="sc-btn" id="sc-signin">Sign in</button>
+        <div id="sc-login-err" class="muted"></div>
+      </div>
+    </div>
+
+    <div id="sc-panel" class="hidden">
+      <div class="sc-tabs" id="sc-tabs">
+        <button class="sc-tab active" data-tab="dashboard">Dashboard</button>
+        <button class="sc-tab" data-tab="projects">Projects</button>
+        <button class="sc-tab" data-tab="comments">Comments</button>
+        <button class="sc-tab" data-tab="reports">Reports</button>
+        <button class="sc-tab" data-tab="analytics">Analytics</button>
+        <button class="sc-tab" data-tab="security">Security</button>
+        <button class="sc-tab" data-tab="settings">Settings</button>
+      </div>
+      <div id="sc-content"></div>
+    </div>
+  </div>
+  <script src="admin.js" defer></script>
+</body>
+</html>
