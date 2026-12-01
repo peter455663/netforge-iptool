@@ -8,6 +8,7 @@ const { json, fail, guard, query: qs } = require('../lib/http');
 const db = require('../lib/db');
 const core = require('../lib/hub-core');
 const auth = require('../lib/auth');
+const moderation = require('../lib/moderation');
 
 const MAX_BODY = 6 * 1024 * 1024;          // Vercel caps request bodies around 4.5 MB
 const MAX_UPLOAD_TOTAL = 3_600_000;        // decoded bytes across all files
@@ -195,6 +196,14 @@ async function handleGet(req, res) {
   const params = qs(req);
   const action = String(params.get('action') || 'feed');
 
+  if (action === 'help') {
+    const { rows } = await db.select('help_requests', { where: { status: 'published' }, order: 'created_at.desc', limit: 30 });
+    return json(res, 200, {
+      ok: true,
+      requests: rows.map((r) => ({ id: r.id, nickname: r.nickname, title: r.title, body: r.body, upvotes: Number(r.upvotes || 0), createdAt: r.created_at })),
+    }, { cache: 30 });
+  }
+
   if (action === 'categories') {
     const { rows } = await db.select('community_categories', { order: 'sort_order.asc' });
     const counts = await db.select('community_projects', {
@@ -281,6 +290,7 @@ async function handleGet(req, res) {
   if (action === 'download') {
     const id = String(params.get('id') || '');
     if (!/^[0-9a-f-]{36}$/i.test(id)) return fail(res, 400, 'Invalid file id.');
+    if (!(await allow(req, 'view', s))) return fail(res, 429, 'Too many requests from this connection. Try again shortly.');
     const { rows } = await db.select('project_files', {
       select: 'id,file_name,storage_path,project_id,kind',
       where: { id },
@@ -340,8 +350,22 @@ async function handleGet(req, res) {
 
   if (action === 'media') {
     const path = String(params.get('path') || '');
-    if (!path.startsWith('projects/') || path.includes('..')) return fail(res, 400, 'Invalid media path.');
-    const url = await db.signedUrl(path, 900);
+    if (!path.startsWith('projects/') || path.includes('..') || path.includes('\\')) return fail(res, 400, 'Invalid media path.');
+    if (!(await allow(req, 'view', s))) return fail(res, 429, 'Too many requests from this connection. Try again shortly.');
+    // Authorize: the path must belong to a published project's file.
+    const { rows } = await db.select('project_files', {
+      select: 'id,project_id,storage_path',
+      where: { storage_path: path },
+      limit: 1,
+    });
+    const file = rows[0];
+    if (!file) return fail(res, 404, 'Media not found.');
+    const { rows: projectRows } = await db.select('community_projects', {
+      select: 'id,status', where: { id: file.project_id }, limit: 1,
+    });
+    const project = projectRows[0];
+    if (!project || project.status !== 'published') return fail(res, 404, 'Media not available.');
+    const url = await db.signedUrl(file.storage_path, 300);
     return json(res, 200, { ok: true, url }, { cache: 60 });
   }
 
@@ -459,7 +483,10 @@ async function handlePost(req, res, body) {
       const { rows } = await db.select('project_comments', { select: 'id', where: { id: String(body.parentId), project_id: row.id }, limit: 1 });
       parentId = rows[0] ? rows[0].id : null;
     }
-    const status = s.comment_moderation === 'review' ? 'hidden' : 'published';
+    let modRes;
+    try { modRes = await moderation.moderateFields({ body: message, nickname }); }
+    catch (err) { return fail(res, err.status || 503, 'Moderation service temporarily unavailable. Please retry shortly.'); }
+    const status = (modRes.flagged || s.comment_moderation === 'review') ? 'hidden' : 'published';
     const inserted = await db.insert('project_comments', {
       project_id: row.id, parent_id: parentId, nickname, body: message, kind, status,
     });
@@ -469,6 +496,33 @@ async function handlePost(req, res, body) {
       comment: inserted[0] ? { id: inserted[0].id, nickname, body: message, kind, parentId, createdAt: inserted[0].created_at } : null,
       pendingReview: status !== 'published',
     });
+  }
+
+  if (action === 'help.submit') {
+    const nickname = core.cleanNickname(body.nickname);
+    if (!nickname) return fail(res, 400, 'Choose a display nickname of 2-40 characters (letters, numbers, spaces, . _ -).');
+    const title = core.cleanText(body.title, 160);
+    if (title.length < 3) return fail(res, 400, 'Title must be at least 3 characters.');
+    const message = core.cleanText(body.body, 4000);
+    if (message.length < 2) return fail(res, 400, 'Write at least 2 characters.');
+    if (!(await allow(req, 'comment', s))) return fail(res, 429, 'Too many posts from this connection. Try again later.');
+    let modRes;
+    try { modRes = await moderation.moderateFields({ title, body: message, nickname }); }
+    catch (err) { return fail(res, err.status || 503, 'Moderation service temporarily unavailable. Please retry shortly.'); }
+    const helpStatus = modRes.flagged ? 'hidden' : 'published';
+    const inserted = await db.insert('help_requests', { nickname, title, body: message, status: helpStatus, upvotes: 0 });
+    return json(res, 201, { ok: true, request: inserted[0] ? { id: inserted[0].id, nickname, title, body: message, createdAt: inserted[0].created_at } : null });
+  }
+
+  if (action === 'help.vote') {
+    const id = String(body.id || '');
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return fail(res, 400, 'Invalid request id.');
+    if (!(await allow(req, 'view', s))) return fail(res, 429, 'Too many requests from this connection. Try again shortly.');
+    const { rows } = await db.select('help_requests', { select: 'id', where: { id, status: 'published' }, limit: 1 });
+    if (!rows[0]) return fail(res, 404, 'Request not found.');
+    const next = await db.rpc('increment_help_upvotes', { p_id: id });
+    const upvotes = Number(next);
+    return json(res, 200, { ok: true, upvotes: Number.isFinite(upvotes) ? upvotes : 0 });
   }
 
   if (action === 'report') {
@@ -491,7 +545,13 @@ async function handlePost(req, res, body) {
       await db.insert('comment_reports', { comment_id: rows[0].id, reason, details });
       return json(res, 201, { ok: true, message: 'Report received. A moderator will review it.' });
     }
-    return fail(res, 400, 'Report target must be project or comment.');
+    if (target === 'site') {
+      const kind = ['bug', 'feature', 'abuse', 'other'].includes(String(body.kind || 'bug')) ? String(body.kind || 'bug') : 'bug';
+      const nickname = core.cleanNickname(body.nickname || 'anonymous') || 'anonymous';
+      await db.insert('site_reports', { nickname, kind, details: details || 'No details provided.', status: 'open' });
+      return json(res, 201, { ok: true, message: 'Report received. A moderator will review it.' });
+    }
+    return fail(res, 400, 'Report target must be project, comment or site.');
   }
 
   if (action === 'submit') return submit(req, res, body, s);
@@ -582,7 +642,11 @@ async function submit(req, res, body, s) {
   }
 
   const token = core.generateEditToken();
-  const moderation = s.moderation_mode === 'open' ? 'published' : 'pending';
+  let moderationResult;
+  try { moderationResult = await moderation.moderateFields({ title, summary, description }); }
+  catch (err) { return fail(res, err.status || 503, 'Moderation service temporarily unavailable. Please retry shortly.'); }
+  const autoFlagged = Boolean(moderationResult.flagged);
+  const initialStatus = (autoFlagged || s.moderation_mode !== 'open') ? 'pending' : 'published';
   const now = new Date().toISOString();
   let slug = '';
   let project = null;
@@ -602,10 +666,11 @@ async function submit(req, res, body, s) {
         license,
         version,
         repo_url: repo,
-        status: moderation,
+        status: initialStatus,
         content_hash: fingerprint,
         edit_token_hash: token.hash,
-        published_at: moderation === 'published' ? now : null,
+        published_at: initialStatus === 'published' ? now : null,
+        moderation_note: autoFlagged ? ('Auto-moderation flagged: ' + (moderationResult.categories || []).join(', ')) : null,
       });
       project = rows[0];
     } catch (err) {
@@ -656,7 +721,7 @@ async function submit(req, res, body, s) {
       action: 'hub.submit',
       target_type: 'project',
       target_id: project.id,
-      detail: { nickname, files: decoded.files.length, status: moderation },
+      detail: { nickname, files: decoded.files.length, status: initialStatus },
     }, { returning: false }).catch(() => {});
   } catch (err) {
     // Roll back partial writes so a failed submission leaves nothing behind.
@@ -668,10 +733,10 @@ async function submit(req, res, body, s) {
   return json(res, 201, {
     ok: true,
     slug,
-    status: moderation,
+    status: initialStatus,
     runnable,
     editToken: token.token,
-    message: moderation === 'published'
+    message: initialStatus === 'published'
       ? 'Published. Keep the editing token safe; it is shown only once.'
       : 'Submitted for review. Keep the editing token safe; it is shown only once.',
   });
