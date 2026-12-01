@@ -11,24 +11,27 @@
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="modern.css" />
   <style>
-    body { background: #0b1211; color: #e6f0ee; font-family: Manrope, sans-serif; margin: 0; }
+    :root { --sc-bg:#0b1211; --sc-panel:#121a19; --sc-panel2:#0f1615; --sc-line:#1f2b29; --sc-text:#e6f0ee; --sc-muted:#8aa6a1; --sc-accent:#2dd4bf; --sc-accent-text:#0b1211; }
+    body.light { --sc-bg:#f2f5f3; --sc-panel:#ffffff; --sc-panel2:#f0f4f1; --sc-line:#d9e0dc; --sc-text:#17201b; --sc-muted:#66746c; --sc-accent:#187d4d; --sc-accent-text:#ffffff; }
+    body { background: var(--sc-bg); color: var(--sc-text); font-family: Manrope, sans-serif; margin: 0; }
     .sc-shell { max-width: 1180px; margin: 0 auto; padding: 24px; }
-    .sc-card { background: #121a19; border: 1px solid #1f2b29; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+    .sc-card { background: var(--sc-panel); border: 1px solid var(--sc-line); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
     .sc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-    .sc-stat { background: #0f1615; border: 1px solid #1f2b29; border-radius: 10px; padding: 14px; }
-    .sc-stat b { font-size: 22px; display: block; }
-    .sc-stat span { color: #8aa6a1; font-size: 12px; }
+    .sc-stat { background: var(--sc-panel2); border: 1px solid var(--sc-line); border-radius: 10px; padding: 14px; }
+    .sc-stat b { font-size: 22px; display: block; color: var(--sc-text); }
+    .sc-stat span { color: var(--sc-muted); font-size: 12px; }
     .sc-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .sc-input { background: #0f1615; border: 1px solid #1f2b29; color: #e6f0ee; padding: 8px 10px; border-radius: 8px; }
-    .sc-btn { background: #2dd4bf; color: #0b1211; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
-    .sc-btn.secondary { background: #1f2b29; color: #e6f0ee; }
+    .sc-input { background: var(--sc-panel2); border: 1px solid var(--sc-line); color: var(--sc-text); padding: 8px 10px; border-radius: 8px; }
+    .sc-btn { background: var(--sc-accent); color: var(--sc-accent-text); border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .sc-btn.secondary { background: var(--sc-panel2); color: var(--sc-text); border: 1px solid var(--sc-line); }
     .sc-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .sc-table th, .sc-table td { padding: 8px 10px; border-bottom: 1px solid #1f2b29; text-align: left; }
+    .sc-table th, .sc-table td { padding: 8px 10px; border-bottom: 1px solid var(--sc-line); text-align: left; color: var(--sc-text); }
     .sc-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
-    .sc-tab { background: #1f2b29; color: #e6f0ee; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
-    .sc-tab.active { background: #2dd4bf; color: #0b1211; }
+    .sc-tab { background: var(--sc-panel2); color: var(--sc-text); border: 1px solid var(--sc-line); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+    .sc-tab.active { background: var(--sc-accent); color: var(--sc-accent-text); border-color: var(--sc-accent); }
     .sc-login { max-width: 360px; margin: 80px auto; }
     .hidden { display: none !important; }
+    .sc-theme { background: var(--sc-panel2); color: var(--sc-text); border: 1px solid var(--sc-line); padding: 6px 10px; border-radius: 8px; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -37,13 +40,20 @@
       <h1 style="margin:0">NETFORGE · Secure Control</h1>
       <div class="sc-row">
         <span id="sc-user" class="muted"></span>
+        <button class="sc-theme" id="sc-theme" title="Toggle theme">◐</button>
         <button class="sc-btn secondary" id="sc-logout">Log out</button>
       </div>
     </header>
 
     <div id="sc-login" class="sc-card sc-login">
       <h2>Administrator sign in</h2>
-      <p class="muted">Username, password and a 6-digit TOTP code.</p>
+      <p class="muted">Username, password and a 6-digit TOTP code from your authenticator app.</p>
+      <details style="margin:10px 0">
+        <summary class="muted" style="cursor:pointer">Authenticator app setup</summary>
+        <div style="margin-top:10px">
+          <p class="muted" style="font-size:12px">Open your authenticator app (Google Authenticator, Authy, 1Password, …) and add an account manually using the <strong>ADMIN_TOTP_SECRET</strong> value from your deployment environment. The secret is never displayed in the browser for security. If you lost it, regenerate it in your environment variables and update the deployment.</p>
+        </div>
+      </details>
       <div class="sc-row" style="flex-direction:column;align-items:stretch">
         <input class="sc-input" id="sc-username" placeholder="Username" autocomplete="username" />
         <input class="sc-input" id="sc-password" type="password" placeholder="Password" autocomplete="current-password" />

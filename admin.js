@@ -4,6 +4,9 @@
   if (typeof window === 'undefined') return;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  try { if (localStorage.getItem('nf-light') === '1') document.body.classList.add('light'); else document.body.classList.remove('light'); } catch (_) {}
+  const tb = document.getElementById('sc-theme');
+  if (tb) tb.addEventListener('click', () => { document.body.classList.toggle('light'); try { localStorage.setItem('nf-light', document.body.classList.contains('light') ? '1' : '0'); } catch (_) {} });
   let csrf = '';
   function downloadBlob(filename, content, mime) {
     const blob = new Blob([content], { type: mime || 'application/json' });
@@ -214,6 +217,16 @@
           <td class="sc-row">
             <button class="sc-btn secondary" data-rkind="comment" data-rid="${esc(r.id)}" data-rstatus="resolved">Resolve</button>
             <button class="sc-btn secondary" data-rkind="comment" data-rid="${esc(r.id)}" data-rstatus="dismissed">Dismiss</button>
+          </td></tr>`).join('')}</tbody></table></div>
+      <div class="sc-card"><h3>Site / bug reports</h3>
+        <table class="sc-table"><thead><tr><th>Nickname</th><th>Kind</th><th>Details</th><th>Actions</th></tr></thead>
+        <tbody>${(j.siteReports || []).map((r) => `<tr>
+          <td>${esc(r.nickname)}</td>
+          <td>${esc(r.kind)}</td>
+          <td>${esc((r.details || '').slice(0, 120))}</td>
+          <td class="sc-row">
+            <button class="sc-btn secondary" data-rkind="site" data-rid="${esc(r.id)}" data-rstatus="resolved">Resolve</button>
+            <button class="sc-btn secondary" data-rkind="site" data-rid="${esc(r.id)}" data-rstatus="dismissed">Dismiss</button>
           </td></tr>`).join('')}</tbody></table></div>`;
     document.querySelectorAll('[data-rid]').forEach((btn) => {
       btn.onclick = async () => {
