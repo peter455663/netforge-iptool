@@ -1,7 +1,7 @@
 'use strict';
 
 /* NETFORGE — private administration API.
-   Real server-side authentication: scrypt password + TOTP, opaque session
+   Real server-side authentication: scrypt password, opaque session
    tokens hashed in Postgres, sliding expiry, CSRF double submit, per-IP login
    rate limiting and an audit trail. Nothing here is reachable from the public
    navigation, and the URL is not treated as a secret. */
@@ -42,9 +42,8 @@ function readJson(req, maxBytes) {
 
 function adminConfig() {
   return {
-    username: process.env.ADMIN_USERNAME || 'admin',
+    username: process.env.ADMIN_USERNAME || 'netforgeadmin2026',
     passwordHash: process.env.ADMIN_PASSWORD_HASH || '',
-    totpSecret: process.env.ADMIN_TOTP_SECRET || '',
   };
 }
 
@@ -303,8 +302,8 @@ async function handlePost(req, res, body) {
         return fail(res, 403, 'Access from this IP address is not allowed.');
       }
     }
-    if (!cfg.passwordHash || !cfg.totpSecret) {
-      return fail(res, 503, 'Administrator login is not configured. Set ADMIN_PASSWORD_HASH and ADMIN_TOTP_SECRET in the deployment environment.');
+    if (!cfg.passwordHash) {
+      return fail(res, 503, 'Administrator login is not configured. Set ADMIN_PASSWORD_HASH in the deployment environment.');
     }
     // Per-account lockout check (server-side, persistent).
     const MAX_ACCOUNT_FAILURES = 5;
@@ -316,7 +315,7 @@ async function handlePost(req, res, body) {
     } catch (_) { userRow = null; }
     if (userRow && userRow.locked_until && new Date(userRow.locked_until).getTime() > Date.now()) {
       // Do not reveal lockout specifics; generic message.
-      return fail(res, 429, 'Invalid credentials or code.');
+      return fail(res, 429, 'Invalid credentials.');
     }
     const ip = auth.clientIp(req);
     const allowed = await auth.consumeLimit(db, 'admin-login', auth.pseudonym('login-ip', ip, true), auth.LOGIN_WINDOW_SECONDS, auth.MAX_FAILED_LOGINS);
@@ -326,16 +325,15 @@ async function handlePost(req, res, body) {
     }
     const username = String(body.username || cfg.username);
     const passwordOk = auth.verifyPassword(String(body.password || ''), cfg.passwordHash);
-    const totpOk = auth.verifyTotp(cfg.totpSecret, String(body.code || ''));
     const usernameOk = username === cfg.username;
-    if (!passwordOk || !totpOk || !usernameOk) {
+    if (!passwordOk || !usernameOk) {
       await Promise.all([
         db.insert('admin_login_attempts', {
           ip_hash: null,
           ok: false,
-          reason: !passwordOk ? 'bad-password' : !totpOk ? 'bad-totp' : 'bad-username',
+          reason: !passwordOk ? 'bad-password' : 'bad-username',
         }, { returning: false }).catch(() => {}),
-        audit('admin.login.failed', 'admin', cfg.username, { reason: !passwordOk ? 'bad-password' : !totpOk ? 'bad-totp' : 'bad-username' }),
+        audit('admin.login.failed', 'admin', cfg.username, { reason: !passwordOk ? 'bad-password' : 'bad-username' }),
       ]);
       // Per-account failure tracking + lockout.
       try {
@@ -351,7 +349,7 @@ async function handlePost(req, res, body) {
           await db.update('admin_users', { id: userRow.id }, patch).catch(() => {});
         }
       } catch (_) {}
-      return fail(res, 401, 'Invalid credentials or code.');
+      return fail(res, 401, 'Invalid credentials.');
     }
 
     const created = await auth.createSession(db, req);
