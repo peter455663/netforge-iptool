@@ -109,6 +109,23 @@ If 8765 is taken (or reserved by Windows), the script automatically uses the nex
 
 Also accepted: `KV_REST_API_URL` / `KV_REST_API_TOKEN` (Vercel KV naming).
 
+### Admin panel
+
+The private admin panel lives at `/secure-control` and uses **password-only** authentication (no authenticator code).
+
+| Variable | Required for | Effect |
+| --- | --- | --- |
+| `ADMIN_USERNAME` | Optional | Admin login name (defaults to `netforgeadmin2026`) |
+| `ADMIN_PASSWORD_HASH` | Admin login | scrypt hash of the admin password; login fails closed when unset |
+
+Generate the hash locally and paste **only the hash** into the deployment environment:
+
+```bash
+node -e "const a=require('./lib/auth'); console.log(a.hashPassword('your-strong-password'))"
+```
+
+The password is verified server-side only, using the stored scrypt hash; no credential or secret is sent to the browser or committed to Git. Failed logins are rate limited and the account is temporarily locked after repeated failures. Sessions use HTTP-only, Secure, SameSite=Strict cookies with a 30-minute sliding expiry and are invalidated on logout. There is no automatic password rotation and no predictable default password.
+
 ### Enabling real background monitoring
 
 Browser monitoring is real but only runs while the tab is open. For checks that continue after the tab closes:

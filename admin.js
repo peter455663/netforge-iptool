@@ -52,7 +52,6 @@
           action: 'login',
           username: $('sc-username').value.trim(),
           password: $('sc-password').value,
-          code: $('sc-code').value.trim(),
         }),
       });
       csrf = j.csrf || '';

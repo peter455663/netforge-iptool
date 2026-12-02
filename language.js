@@ -83,10 +83,9 @@ nfTranslate();
 (function () {
   const rows = [
     ["Administrator sign in", "Adminisztrátori bejelentkezés", "Administrator-Anmeldung", "Inicio de sesión del administrador"],
-    ["Username, password and a 6-digit TOTP code.", "Felhasználónév, jelszó és 6 számjegyű TOTP kód.", "Benutzername, Passwort und 6-stelliger TOTP-Code.", "Usuario, contraseña y código TOTP de 6 dígitos."],
+    ["Enter your administrator username and password.", "Add meg az adminisztrátori felhasználónevet és jelszót.", "Administrator-Benutzername und Passwort eingeben.", "Introduce el usuario y la contraseña del administrador."],
     ["Username", "Felhasználónév", "Benutzername", "Usuario"],
     ["Password", "Jelszó", "Passwort", "Contraseña"],
-    ["TOTP code", "TOTP kód", "TOTP-Code", "Código TOTP"],
     ["Sign in", "Bejelentkezés", "Anmelden", "Iniciar sesión"],
     ["Log out", "Kijelentkezés", "Abmelden", "Cerrar sesión"],
     ["Dashboard", "Vezérlőpult", "Dashboard", "Panel"],

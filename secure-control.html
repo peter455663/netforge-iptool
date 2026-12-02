@@ -47,17 +47,10 @@
 
     <div id="sc-login" class="sc-card sc-login">
       <h2>Administrator sign in</h2>
-      <p class="muted">Username, password and a 6-digit TOTP code from your authenticator app.</p>
-      <details style="margin:10px 0">
-        <summary class="muted" style="cursor:pointer">Authenticator app setup</summary>
-        <div style="margin-top:10px">
-          <p class="muted" style="font-size:12px">Open your authenticator app (Google Authenticator, Authy, 1Password, …) and add an account manually using the <strong>ADMIN_TOTP_SECRET</strong> value from your deployment environment. The secret is never displayed in the browser for security. If you lost it, regenerate it in your environment variables and update the deployment.</p>
-        </div>
-      </details>
+      <p class="muted">Enter your administrator username and password.</p>
       <div class="sc-row" style="flex-direction:column;align-items:stretch">
         <input class="sc-input" id="sc-username" placeholder="Username" autocomplete="username" />
         <input class="sc-input" id="sc-password" type="password" placeholder="Password" autocomplete="current-password" />
-        <input class="sc-input" id="sc-code" placeholder="TOTP code" inputmode="numeric" autocomplete="one-time-code" />
         <button class="sc-btn" id="sc-signin">Sign in</button>
         <div id="sc-login-err" class="muted"></div>
       </div>

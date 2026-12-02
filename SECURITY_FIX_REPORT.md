@@ -46,7 +46,8 @@
 - **Test performed:** `node --check`; logic review.
 - **Verification status:** Verified (static).
 
-### 6. TOTP account lockout (LOW)
+### 6. Per-account lockout (LOW)
+- **Note (2026-12-02):** the TOTP step has since been removed; the lockout described here applies to the password-only login.
 - **Original issue:** No per-account lockout; only IP-based rate limiting.
 - **Implemented fix:** Added migration `0006_security_fixes.sql` adding `failed_attempts` and `locked_until` columns to `admin_users`. Login checks `locked_until` (returns generic 429 message to avoid account enumeration), increments `failed_attempts` on failure, locks for 15 minutes after 5 failures, resets on success. IP-based rate limiting preserved.
 - **Files changed:** `repo/supabase/migrations/0006_security_fixes.sql`, `repo/api/admin.js`
@@ -79,7 +80,7 @@
 - **Verification status:** Verified (static).
 
 ## Issues partially fixed
-- TOTP account lockout & atomic help.vote depend on applying migration `0006_security_fixes.sql` to the Supabase database (not done here — no live DB access).
+- Account lockout & atomic help.vote depend on applying migration `0006_security_fixes.sql` to the Supabase database (not done here — no live DB access).
 
 ## Issues requiring manual configuration
 - Set/verify `ADMIN_ALLOWED_IPS` if IP restriction is desired (unconfigured = allow all with warning).
@@ -88,7 +89,8 @@
 - CSP may need adjustment if new external origins are added later.
 
 ## Environment variables that need updating
-- None renamed. Existing: `CRON_SECRET`, `ADMIN_ALLOWED_IPS` (optional), `OPENAI_API_KEY` (optional), `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`, Supabase vars.
+- None renamed. Existing: `CRON_SECRET`, `ADMIN_ALLOWED_IPS` (optional), `OPENAI_API_KEY` (optional), `ADMIN_PASSWORD_HASH`, `ADMIN_USERNAME` (optional), Supabase vars.
+- The admin login is password-only; `ADMIN_TOTP_SECRET` and the TOTP verification step have been removed.
 
 ## Remaining security risks
 - CSP uses `'unsafe-inline'` for styles (required by heavy inline styles); script-src is strict.

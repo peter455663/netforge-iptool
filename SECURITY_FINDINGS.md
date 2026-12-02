@@ -1,13 +1,14 @@
 # NETFORGE — Local Source Code Security Audit
 
-**Audit type:** White-hat, audit-only (no source changes, no tests, no deployment).
+**Audit type:** White-hat source review (initial pass audit-only; a later remediation pass changed source).
 **Scope:** Current local project in `repo/` (branch `main`, uncommitted working tree). Latest local source used as single source of truth; no GitHub/live-site inspection.
 **Date:** 2026-12-01
+**Update 2026-12-02:** the admin login was changed to **password-only**; the TOTP code field and server-side TOTP verification were removed. F-09 and the admin-auth statements below reflect the current code.
 **Auditor perspective:** Independent senior security engineer + ethical white-hat hacker.
 
 ## 1. Executive summary
 
-NETFORGE is a static, serverless (Vercel) network/IP/DNS workbench with a Community HUB and a private admin panel backed by Supabase (PostgREST + Storage). The codebase is large (≈131 tools) but has zero npm dependencies, which removes an entire class of supply-chain risk. Security posture is mixed but generally thoughtful: there is a dedicated SSRF guard with DNS pinning, strict file-upload validation, RLS-enabled Supabase tables accessed only via the service role, and a real (scrypt + TOTP + CSRF + DB rate limit) admin auth implementation.
+NETFORGE is a static, serverless (Vercel) network/IP/DNS workbench with a Community HUB and a private admin panel backed by Supabase (PostgREST + Storage). The codebase is large (≈131 tools) but has zero npm dependencies, which removes an entire class of supply-chain risk. Security posture is mixed but generally thoughtful: there is a dedicated SSRF guard with DNS pinning, strict file-upload validation, RLS-enabled Supabase tables accessed only via the service role, and a real (scrypt password-only + CSRF + DB rate limit + per-account lockout) admin auth implementation.
 
 The most serious issues found are operational/configuration-level rather than algorithmic: the Vercel cron secret can be passed in the URL query string (leakage risk), the `media` endpoint signs storage URLs without an ownership/published check, and security headers (CSP, HSTS, X-Frame-Options) are absent. No hardcoded secrets were found in the repository.
 
@@ -93,14 +94,14 @@ The most serious issues found are operational/configuration-level rather than al
 - **Recommended remediation:** Document that IP restriction is opt-in; optionally make the admin UI surface a warning when no allowlist is set. Consider requiring an explicit `ADMIN_ALLOWED_IPS=*` to disable.
 - **Verification status:** Confirmed.
 
-### F-09 — TOTP verification window and no account lockout on TOTP
-- **Severity:** LOW
-- **Confidence:** Suspected
-- **Affected file/line:** `repo/lib/auth.js:120-140` (`verifyTotp`); `repo/api/admin.js:290-320` (login)
-- **Technical explanation:** `verifyTotp` accepts the previous/current/next 30s step (window 1). Login rate limiting is keyed on the IP pseudonym only; there is no per-account lockout. Combined with a weak/leaked TOTP secret, brute force is bounded only by the IP-based 8-attempts/15-min limit, which resets per (salted) IP.
-- **Potential consequences:** Distributed brute force across IPs could try more codes; mitigated by 6-digit TOTP entropy and the 30s validity.
-- **Recommended remediation:** Add a per-username failed-attempt counter with exponential backoff; reduce the TOTP window to 0 (current step only) if clock sync is reliable.
-- **Verification status:** Suspected (no live test performed).
+### F-09 — Admin login is password-only; TOTP removed
+- **Severity:** INFO (resolved)
+- **Confidence:** Confirmed
+- **Affected file/line:** `repo/api/admin.js` (login); `repo/lib/auth.js`; `repo/secure-control.html`
+- **Technical explanation:** The admin login no longer uses TOTP. The authenticator-code input and the `verifyTotp` server-side check were removed, so authentication is a single scrypt-hashed password verified server-side. The earlier TOTP-window concern no longer applies. Per-account lockout remains: 5 failed attempts lock the account for 15 minutes (`admin_users.failed_attempts` / `locked_until`), alongside the DB-backed per-IP rate limit.
+- **Potential consequences:** A single factor (password) protects the admin panel. This is mitigated by a strong unique password, scrypt hashing, rate limiting, per-account lockout, CSRF protection and HTTP-only session cookies.
+- **Recommended remediation:** Keep the password strong and unique; optionally re-introduce a second factor in future if required. No TOTP secret is stored or required.
+- **Verification status:** Confirmed by code review and stubbed-DB login tests (correct/wrong password, lockout, rate limit, session, logout).
 
 ### F-10 — `help.vote` is non-atomic (read-modify-write)
 - **Severity:** LOW
@@ -178,8 +179,8 @@ The most serious issues found are operational/configuration-level rather than al
 3. F-05 — Missing CSP/HSTS/frame protection (MEDIUM).
 
 ### Admin panel security
-- Real authentication: scrypt password + TOTP + hashed session tokens + sliding expiry + CSRF double-submit + DB-backed rate limiting + audit log. Fail-closed when env vars are missing.
-- Weaknesses: IP allowlist opt-in (F-08), no per-account lockout (F-09), secret in query string only affects cron, not admin.
+- Real authentication: scrypt password (password-only, no TOTP) + hashed session tokens + sliding expiry + CSRF double-submit + DB-backed rate limiting + per-account lockout + audit log. Fail-closed when `ADMIN_PASSWORD_HASH` is missing.
+- Weaknesses: IP allowlist opt-in (F-08). TOTP was removed by design (F-09 resolved); the panel is now single-factor.
 
 ### Database and (Firebase) security
 - No Firebase detected; Supabase is used. RLS enabled, service-role-only, no public policies. Migrations 0001–0005 define schema; not executed/verified against a live DB in this audit (area not inspected live).
@@ -191,7 +192,7 @@ The most serious issues found are operational/configuration-level rather than al
 - Missing rate limits on `download`/`media` (F-11).
 
 ### Exposed secrets
-- No secrets found in the repository or git history. All credentials come from environment variables (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`, `CRON_SECRET`, `VT_API_KEY`, `OPENAI_API_KEY`, `ADMIN_ALLOWED_IPS`). The TOTP secret is no longer present in client code (verified by grep).
+- No secrets found in the repository or git history. All credentials come from environment variables (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSWORD_HASH`, `CRON_SECRET`, `VT_API_KEY`, `OPENAI_API_KEY`, `ADMIN_ALLOWED_IPS`, optional `ADMIN_USERNAME`). The admin login is password-only; no TOTP secret is required or referenced anywhere in the code.
 
 ### Positive security practices
 - Dedicated SSRF guard with DNS pinning (F-14).
@@ -199,7 +200,7 @@ The most serious issues found are operational/configuration-level rather than al
 - Zero npm dependencies (F-16).
 - RLS + service-role-only DB access (F-17).
 - Privacy-first analytics (F-18).
-- Scrypt + TOTP + CSRF + DB rate limit admin auth.
+- Scrypt password-only admin auth with CSRF, DB rate limit, per-account lockout and audit log.
 - Sandbox isolation for community apps (srcdoc, opaque origin, opt-in install).
 
 ### Areas that could not be inspected
