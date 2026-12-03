@@ -104,12 +104,15 @@
     unlock();
   }
 
-  function show() {
+  function choose(value) {
+    writeCookie(COOKIE, value, YEAR);
+    remove();
+    if (value === 'granted') send(currentPath());
+  }
+
+  function bodyHtml() {
     const copy = COPY[lang()];
-    const gate = document.createElement('div');
-    gate.id = 'nf-consent-gate';
-    gate.className = 'consent-gate';
-    gate.innerHTML = `
+    return `
       <div class="consent-banner" role="dialog" aria-modal="true" aria-labelledby="nf-consent-title">
         <div class="consent-body">
           <strong id="nf-consent-title">${copy.title}</strong>
@@ -121,25 +124,43 @@
           <button type="button" class="btn btn-primary" data-consent="granted">${copy.accept}</button>
         </div>
       </div>`;
+  }
+
+  function wire(gate, focusPrimary) {
+    gate.querySelectorAll('[data-consent]').forEach((button) => {
+      button.addEventListener('click', () => choose(button.dataset.consent));
+    });
+    const link = gate.querySelector('[data-consent-link]');
+    if (link) link.addEventListener('click', (event) => event.preventDefault());
+    if (focusPrimary) {
+      const primary = gate.querySelector('[data-consent="granted"]');
+      if (primary) primary.focus({ preventScroll: true });
+    }
+  }
+
+  /* The language switch rewrites the page text; the gate follows it. */
+  function rerender() {
+    const gate = document.getElementById('nf-consent-gate');
+    if (!gate || gate.dataset.lang === lang()) return;
+    gate.dataset.lang = lang();
+    gate.innerHTML = bodyHtml();
+    wire(gate, false);
+  }
+
+  function show() {
+    const gate = document.createElement('div');
+    gate.id = 'nf-consent-gate';
+    gate.className = 'consent-gate';
+    gate.dataset.lang = lang();
+    gate.innerHTML = bodyHtml();
     document.body.appendChild(gate);
     lock();
-
-    gate.querySelectorAll('[data-consent]').forEach((button) => {
-      button.addEventListener('click', () => {
-        writeCookie(COOKIE, button.dataset.consent, YEAR);
-        remove();
-        if (button.dataset.consent === 'granted') send(currentPath());
-      });
-    });
-
-    const link = gate.querySelector('[data-consent-link]');
-    if (link) {
-      link.addEventListener('click', (event) => event.preventDefault());
-    }
-
-    const primary = gate.querySelector('[data-consent="granted"]');
-    if (primary) primary.focus({ preventScroll: true });
+    wire(gate, true);
   }
+
+  document.addEventListener('change', (event) => {
+    if (event.target && event.target.id === 'language-select') rerender();
+  }, true);
 
   const choice = readCookie(COOKIE);
   if (!choice) show();
