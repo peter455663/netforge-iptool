@@ -37,6 +37,10 @@
     return value === 'hu' ? 'hu' : 'en';
   }
 
+  function copyFor(language) {
+    return COPY[language === 'hu' ? 'hu' : 'en'];
+  }
+
   function readCookie(name) {
     const match = document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)'));
     return match ? decodeURIComponent(match[1]) : '';
@@ -110,8 +114,8 @@
     if (value === 'granted') send(currentPath());
   }
 
-  function bodyHtml() {
-    const copy = COPY[lang()];
+  function bodyHtml(language) {
+    const copy = copyFor(language || lang());
     return `
       <div class="consent-banner" role="dialog" aria-modal="true" aria-labelledby="nf-consent-title">
         <div class="consent-body">
@@ -139,11 +143,12 @@
   }
 
   /* The language switch rewrites the page text; the gate follows it. */
-  function rerender() {
+  function rerender(language) {
     const gate = document.getElementById('nf-consent-gate');
-    if (!gate || gate.dataset.lang === lang()) return;
-    gate.dataset.lang = lang();
-    gate.innerHTML = bodyHtml();
+    const next = copyFor(language || lang()) === COPY.hu ? 'hu' : 'en';
+    if (!gate || gate.dataset.lang === next) return;
+    gate.dataset.lang = next;
+    gate.innerHTML = bodyHtml(next);
     wire(gate, false);
   }
 
@@ -159,7 +164,11 @@
   }
 
   document.addEventListener('change', (event) => {
-    if (event.target && event.target.id === 'language-select') rerender();
+    if (!event.target || event.target.id !== 'language-select') return;
+    const picked = event.target.value;
+    // The site's own translator runs after this handler; re-render last so its
+    // dictionary never touches the gate's text.
+    setTimeout(() => rerender(picked), 0);
   }, true);
 
   const choice = readCookie(COOKIE);
