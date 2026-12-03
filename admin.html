@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101514" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>NETFORGE — Setup status</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="modern.css" />
+  <style>
+    .status-page { max-width: 760px; margin: 0 auto; padding: 48px 22px 70px; }
+    .status-page h1 { font-size: 26px; letter-spacing: -.8px; margin: 0 0 8px; }
+    .status-page .lead { font-size: 12px; line-height: 1.7; color: #8d9c93; margin: 0 0 22px; }
+    .status-card { border: 1px solid #2b3d33; background: var(--panel); border-radius: 4px; padding: 16px 18px; margin-bottom: 14px; }
+    .status-card h2 { font: 10px 'DM Mono', monospace; letter-spacing: 1px; text-transform: uppercase; color: #9db0a4; margin: 0 0 12px; }
+    .status-row { display: flex; gap: 12px; align-items: flex-start; padding: 9px 0; border-top: 1px solid #1d2a23; }
+    .status-row:first-of-type { border-top: 0; }
+    .status-badge { flex: none; min-width: 74px; text-align: center; font: 9px 'DM Mono', monospace; letter-spacing: .6px; text-transform: uppercase; padding: 3px 7px; border-radius: 2px; border: 1px solid; }
+    .status-badge.ok { color: #8fd0a8; border-color: #2f5c41; background: #10201a; }
+    .status-badge.bad { color: #e08d8d; border-color: #5c2f2f; background: #201010; }
+    .status-badge.warn { color: #e0c98d; border-color: #5c512f; background: #201d10; }
+    .status-body strong { display: block; font-size: 12px; margin-bottom: 3px; }
+    .status-body p { margin: 0; font-size: 11px; line-height: 1.65; color: #93a29a; }
+    .status-body p.hint { margin-top: 4px; color: #d7b98a; }
+    .status-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .status-note { border-left: 2px solid #31503d; background: #101713; padding: 14px 16px; border-radius: 0 3px 3px 0; }
+    .status-note h2 { font-size: 10px; margin: 0 0 7px; text-transform: uppercase; letter-spacing: 1px; color: #9db0a4; }
+    .status-note ol { margin: 0; padding-left: 18px; font-size: 11px; line-height: 1.9; color: #8f9d94; }
+    .status-note code { font: 10px 'DM Mono', monospace; color: #b7c4bc; }
+    .status-summary { display: flex; gap: 8px; align-items: center; margin: 0 0 18px; font: 10px 'DM Mono', monospace; color: #8d9c93; }
+    .status-dot-live { width: 8px; height: 8px; border-radius: 50%; background: #5fae7d; display: inline-block; }
+    .status-dot-live.bad { background: #d07272; }
+  </style>
+</head>
+<body>
+  <main class="status-page">
+    <h1>Deployment status</h1>
+    <p class="lead">Read-only check of the community feed's configuration. It shows whether the values are present and what the Supabase API answers — never the values themselves. No login, no password, no codes.</p>
+    <div class="status-summary" id="status-summary"><span class="status-dot-live"></span> Checking…</div>
+    <div id="status-rows"><div class="status-card"><p class="status-body">Loading…</p></div></div>
+    <div class="status-actions" style="margin-bottom:18px">
+      <button class="btn btn-primary" id="status-refresh" type="button">Check again</button>
+      <a class="btn" href="https://supabase.com/dashboard/project/_/settings/api" target="_blank" rel="noopener noreferrer">Supabase API keys ↗</a>
+      <a class="btn" href="https://vercel.com/magyar-gps/netforge-iptool/settings/environment-variables" target="_blank" rel="noopener noreferrer">Vercel env variables ↗</a>
+      <a class="btn" href="/#hub">← Community feed</a>
+    </div>
+    <section class="status-note">
+      <h2>What has to be set (once)</h2>
+      <ol>
+        <li><code>SUPABASE_URL</code> — Supabase → Project Settings → API → Project URL, e.g. <code>https://abcdefgh.supabase.co</code>. No trailing slash.</li>
+        <li><code>SUPABASE_SERVICE_ROLE_KEY</code> — the same page, the long <code>service_role</code> key (starts with <code>eyJ</code>), not the <code>anon</code> key and not a hash.</li>
+        <li>Add both to Vercel → Project → Settings → Environment Variables for <b>Production</b>, then redeploy once.</li>
+        <li>The database tables come from <code>supabase/migrations</code>; run them in order in the Supabase SQL editor.</li>
+      </ol>
+    </section>
+  </main>
+  <script src="admin-status.js" defer></script>
+</body>
+</html>
