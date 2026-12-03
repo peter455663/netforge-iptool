@@ -36,6 +36,7 @@
       kpiComments: 'Komment',
       kpiOpenReports: 'Nyitott jelentés',
       traffic: 'Forgalom',
+      dailyTraffic: 'Napi forgalom',
       last7: '7 nap',
       last30: '30 nap',
       last90: '90 nap',
@@ -134,6 +135,7 @@
       kpiComments: 'Comments',
       kpiOpenReports: 'Open reports',
       traffic: 'Traffic',
+      dailyTraffic: 'Daily traffic',
       last7: '7 days',
       last30: '30 days',
       last90: '90 days',
@@ -271,11 +273,14 @@
 
   function fmtDate(iso) {
     if (!iso) return '—';
-    const date = new Date(iso);
+    const text = String(iso);
+    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(text);
+    const date = new Date(dateOnly ? text + 'T00:00:00' : text);
     if (Number.isNaN(date.getTime())) return '—';
-    return date.toLocaleString(state.lang === 'hu' ? 'hu-HU' : 'en-GB', {
-      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-    });
+    const locale = state.lang === 'hu' ? 'hu-HU' : 'en-GB';
+    return dateOnly
+      ? date.toLocaleDateString(locale, { year: 'numeric', month: '2-digit', day: '2-digit' })
+      : date.toLocaleString(locale, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
   }
 
   /* ------------------------------------------------------------------ auth */
@@ -510,7 +515,7 @@
       </div>
       ${notice}
       <div class="card">
-        <div class="card-head"><h2>${esc(t('traffic'))}</h2></div>
+        <div class="card-head"><h2>${esc(t('dailyTraffic'))}</h2></div>
         ${metrics ? chartHtml(metrics.daily) : '<p class="hint">' + esc(t('noData')) + '</p>'}
       </div>
       <div class="split">
