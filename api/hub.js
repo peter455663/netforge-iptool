@@ -43,7 +43,7 @@ async function allow(req, kind) {
   return auth.consumeLimit(db, 'hub-' + kind, key, limit.window_seconds, limit.max);
 }
 
-/** In-app URL of the attached image, or null. */
+/** Absolute-in-app URL of the attached image, or null. */
 function imageUrl(row) {
   return row && row.thumbnail_path
     ? '/api/hub?action=image&path=' + encodeURIComponent(row.thumbnail_path)
@@ -94,18 +94,50 @@ async function defaultCategoryId() {
   return cachedCategoryId;
 }
 
-/** One account per device: the first nickname posted from a device is bound to it.
- *  The binding lives in platform_settings as device:<pseudonym>, so no cookie and
- *  no IP address is ever stored. */
-async function deviceAccount(req) {
-  const key = 'device:' + auth.pseudonym('device', auth.clientIp(req) + '|' + String(req.headers['user-agent'] || ''), false);
+/* One account per device. The browser keeps a random device id in an HttpOnly
+   cookie and the server stores only its SHA-256, so no IP address, user agent or
+   raw identifier is kept. Because the key is the browser and not the network, a
+   shared office/home/carrier NAT does not merge different people into one
+   account. A browser that refuses the cookie is simply not bound. */
+
+const DEVICE_COOKIE = 'nf_device';
+const DEVICE_ID = /^[A-Za-z0-9_-]{16,64}$/;
+
+function readDeviceId(req) {
+  const header = String((req.headers && req.headers.cookie) || '');
+  for (const part of header.split(';')) {
+    const i = part.indexOf('=');
+    if (i === -1) continue;
+    if (part.slice(0, i).trim() !== DEVICE_COOKIE) continue;
+    let value = '';
+    try { value = decodeURIComponent(part.slice(i + 1).trim()); } catch (_) { value = ''; }
+    if (DEVICE_ID.test(value)) return value;
+  }
+  return '';
+}
+
+/** Returns the device id, issuing a cookie the first time this browser writes. */
+function issueDeviceId(req, res) {
+  const existing = readDeviceId(req);
+  if (existing) return existing;
+  const id = auth.randomToken(24);
+  const proto = String((req.headers && req.headers['x-forwarded-proto']) || '').split(',')[0].trim();
+  const secure = proto === 'https' || Boolean(req.socket && req.socket.encrypted);
+  res.setHeader('Set-Cookie', DEVICE_COOKIE + '=' + id + '; Path=/; Max-Age=63072000; HttpOnly; SameSite=Lax' + (secure ? '; Secure' : ''));
+  return id;
+}
+
+async function deviceAccount(deviceId) {
+  if (!deviceId) return { key: '', nickname: '' };
+  const key = 'device:' + auth.sha256(deviceId);
   const { rows } = await db.select('platform_settings', { select: 'key,value', where: { key }, limit: 1 });
   const value = rows[0] && rows[0].value ? rows[0].value : null;
   return { key, nickname: value ? String(value.nickname || '') : '' };
 }
 
-async function claimDevice(req, nickname) {
-  const found = await deviceAccount(req);
+async function claimDevice(deviceId, nickname) {
+  const found = await deviceAccount(deviceId);
+  if (!found.key) return { ok: true, registeredAs: nickname, unbound: true };
   if (found.nickname) {
     return { ok: found.nickname.toLowerCase() === nickname.toLowerCase(), registeredAs: found.nickname };
   }
@@ -117,7 +149,7 @@ async function claimDevice(req, nickname) {
     return { ok: true, registeredAs: nickname };
   } catch (err) {
     if (!(err && err.status === 409)) throw err;
-    const again = await deviceAccount(req);
+    const again = await deviceAccount(deviceId);
     return {
       ok: !again.nickname || again.nickname.toLowerCase() === nickname.toLowerCase(),
       registeredAs: again.nickname,
@@ -255,7 +287,7 @@ async function createPost(req, res, body) {
   const link = body.link ? cleanLink(body.link) : null;
   if (body.link && !link) return fail(res, 400, 'The link must be a valid https URL.');
 
-  const claim = await claimDevice(req, nickname);
+  const claim = await claimDevice(issueDeviceId(req, res), nickname);
   if (!claim.ok) {
     return fail(res, 409, 'This device is already registered as "' + claim.registeredAs + '". Post with that nickname — one account per device.');
   }
@@ -363,7 +395,7 @@ async function createComment(req, res, body) {
 
   const nickname = core.cleanNickname(body.nickname);
   if (!nickname) return fail(res, 400, 'Choose a display nickname of 2-40 characters (letters, numbers, spaces, . _ -).');
-  const device = await deviceAccount(req);
+  const device = await deviceAccount(readDeviceId(req));
   if (device.nickname && device.nickname.toLowerCase() !== nickname.toLowerCase()) {
     return fail(res, 409, 'This device is already registered as "' + device.nickname + '". Comment with that nickname.');
   }
@@ -404,7 +436,8 @@ async function vote(req, res, body) {
   if (!post) return fail(res, 404, 'Post not found.');
   if (!(await allow(req, 'vote'))) return fail(res, 429, 'Too many votes from this connection. Try again later.');
 
-  const voter = auth.pseudonym('vote', auth.clientIp(req) + '|' + String(req.headers['user-agent'] || ''), false);
+  // Vote dedupe follows the browser, not the network, so a shared IP still gets one vote each.
+  const voter = auth.pseudonym('vote', readDeviceId(req) || (auth.clientIp(req) + '|' + String(req.headers['user-agent'] || '')), false);
   try {
     await db.insert('project_votes', { project_id: post.id, voter_hash: voter });
   } catch (err) {
