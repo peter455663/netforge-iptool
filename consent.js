@@ -1,20 +1,23 @@
 'use strict';
 
 /* NETFORGE — cookie notice and consent-based visit counting.
-   The banner appears once. Nothing is sent to the server before "Accept"; after
-   a choice the answer is remembered for a year in a first-party cookie. The
-   measurement is anonymous (see api/analytics.js). */
+   The notice blocks the page: nothing can be clicked, scrolled or focused until
+   the visitor accepts or declines. The answer is remembered for a year in a
+   first-party cookie, and nothing is sent to the server before "Accept"; the
+   measurement itself is anonymous (see lib/analytics-api.js). */
 
 (function () {
   if (typeof window === 'undefined') return;
 
   const COOKIE = 'nf_consent';
   const YEAR = 31536000;
+  const LOCK_CLASS = 'nf-consent-locked';
 
   const COPY = {
     hu: {
       title: 'Sütik és mérés',
       text: 'Csak a beleegyezéseddel mérünk forgalmat: névtelen látogatószámot, a megnyitott oldalt, az eszközt és az országot. Nem tárolunk IP-címet, hirdetési azonosítót vagy követő sütit. Ha elutasítod, semmit nem rögzítünk.',
+      hint: 'Az oldal használatához válassz: elfogadás vagy elutasítás. A döntést egy évig megjegyezzük.',
       accept: 'Elfogadom',
       decline: 'Elutasítom',
       privacy: 'Adatvédelem',
@@ -22,6 +25,7 @@
     en: {
       title: 'Cookies and measurement',
       text: 'With your consent we count visits: an anonymous visitor number, the page opened, the device type and the country. We never store your IP address, advertising ids or tracking cookies. If you decline, nothing is recorded.',
+      hint: 'Choose to continue: accept or decline. The answer is remembered for a year.',
       accept: 'Accept',
       decline: 'Decline',
       privacy: 'Privacy',
@@ -71,36 +75,70 @@
     return '/#' + hash.split('?')[0];
   }
 
+  /* While the notice is open the page behind it must not scroll or move. */
+  const SCROLL_KEYS = ['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End'];
+
+  function blockKeys(event) {
+    if (SCROLL_KEYS.indexOf(event.key) !== -1) {
+      event.preventDefault();
+      return;
+    }
+    if ((event.key === ' ' || event.key === 'Spacebar') && !(event.target && event.target.tagName === 'BUTTON')) {
+      event.preventDefault();
+    }
+  }
+
+  function lock() {
+    document.documentElement.classList.add(LOCK_CLASS);
+    document.addEventListener('keydown', blockKeys, true);
+  }
+
+  function unlock() {
+    document.documentElement.classList.remove(LOCK_CLASS);
+    document.removeEventListener('keydown', blockKeys, true);
+  }
+
   function remove() {
-    const banner = document.getElementById('nf-consent');
-    if (banner) banner.remove();
+    const gate = document.getElementById('nf-consent-gate');
+    if (gate) gate.remove();
+    unlock();
   }
 
   function show() {
     const copy = COPY[lang()];
-    const banner = document.createElement('div');
-    banner.id = 'nf-consent';
-    banner.className = 'consent-banner';
-    banner.setAttribute('role', 'dialog');
-    banner.setAttribute('aria-live', 'polite');
-    banner.innerHTML = `
-      <div class="consent-body">
-        <strong>${copy.title}</strong>
-        <p>${copy.text} <a href="#privacy">${copy.privacy}</a></p>
-      </div>
-      <div class="consent-actions">
-        <button type="button" class="btn" data-consent="denied">${copy.decline}</button>
-        <button type="button" class="btn btn-primary" data-consent="granted">${copy.accept}</button>
+    const gate = document.createElement('div');
+    gate.id = 'nf-consent-gate';
+    gate.className = 'consent-gate';
+    gate.innerHTML = `
+      <div class="consent-banner" role="dialog" aria-modal="true" aria-labelledby="nf-consent-title">
+        <div class="consent-body">
+          <strong id="nf-consent-title">${copy.title}</strong>
+          <p>${copy.text} <a href="#privacy" data-consent-link="1">${copy.privacy}</a></p>
+          <p class="consent-hint">${copy.hint}</p>
+        </div>
+        <div class="consent-actions">
+          <button type="button" class="btn" data-consent="denied">${copy.decline}</button>
+          <button type="button" class="btn btn-primary" data-consent="granted">${copy.accept}</button>
+        </div>
       </div>`;
-    document.body.appendChild(banner);
+    document.body.appendChild(gate);
+    lock();
 
-    banner.querySelectorAll('[data-consent]').forEach((button) => {
+    gate.querySelectorAll('[data-consent]').forEach((button) => {
       button.addEventListener('click', () => {
         writeCookie(COOKIE, button.dataset.consent, YEAR);
         remove();
         if (button.dataset.consent === 'granted') send(currentPath());
       });
     });
+
+    const link = gate.querySelector('[data-consent-link]');
+    if (link) {
+      link.addEventListener('click', (event) => event.preventDefault());
+    }
+
+    const primary = gate.querySelector('[data-consent="granted"]');
+    if (primary) primary.focus({ preventScroll: true });
   }
 
   const choice = readCookie(COOKIE);
