@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#101514" />
+  <meta name="description" content="NETFORGE — report a bug, a broken tool, an abusive post or send an idea to the administrator." />
+  <title>NETFORGE — Report a bug / idea</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="modern.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <div class="report-shell">
+    <header class="report-top">
+      <a class="brand" href="/" aria-label="NETFORGE home"><span class="brand-mark">N<span>F</span></span><span>NETFORGE<small>NETWORK WORKBENCH</small></span></a>
+      <span class="spacer"></span>
+      <a class="btn" href="/#hub" id="report-back">← Community</a>
+    </header>
+    <main class="report-main" id="report-root">
+      <p class="lead">Loading…</p>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="report.js" defer></script>
+  <script src="consent.js" defer></script>
+</body>
+</html>
