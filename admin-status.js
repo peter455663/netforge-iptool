@@ -26,6 +26,7 @@
     if (state === 'ok') return ['ok', 'works'];
     if (state === 'missing-env') return ['bad', 'blocked'];
     if (state === 'unknown') return ['warn', 'n/a'];
+    if (state === 'warn') return ['warn', 'check'];
     return ['bad', 'error'];
   }
 

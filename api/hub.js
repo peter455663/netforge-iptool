@@ -94,6 +94,37 @@ async function defaultCategoryId() {
   return cachedCategoryId;
 }
 
+/** One account per device: the first nickname posted from a device is bound to it.
+ *  The binding lives in platform_settings as device:<pseudonym>, so no cookie and
+ *  no IP address is ever stored. */
+async function deviceAccount(req) {
+  const key = 'device:' + auth.pseudonym('device', auth.clientIp(req) + '|' + String(req.headers['user-agent'] || ''), false);
+  const { rows } = await db.select('platform_settings', { select: 'key,value', where: { key }, limit: 1 });
+  const value = rows[0] && rows[0].value ? rows[0].value : null;
+  return { key, nickname: value ? String(value.nickname || '') : '' };
+}
+
+async function claimDevice(req, nickname) {
+  const found = await deviceAccount(req);
+  if (found.nickname) {
+    return { ok: found.nickname.toLowerCase() === nickname.toLowerCase(), registeredAs: found.nickname };
+  }
+  try {
+    await db.insert('platform_settings', {
+      key: found.key,
+      value: { nickname, createdAt: new Date().toISOString() },
+    });
+    return { ok: true, registeredAs: nickname };
+  } catch (err) {
+    if (!(err && err.status === 409)) throw err;
+    const again = await deviceAccount(req);
+    return {
+      ok: !again.nickname || again.nickname.toLowerCase() === nickname.toLowerCase(),
+      registeredAs: again.nickname,
+    };
+  }
+}
+
 function cleanLink(raw) {
   if (!raw) return null;
   let url;
@@ -224,6 +255,11 @@ async function createPost(req, res, body) {
   const link = body.link ? cleanLink(body.link) : null;
   if (body.link && !link) return fail(res, 400, 'The link must be a valid https URL.');
 
+  const claim = await claimDevice(req, nickname);
+  if (!claim.ok) {
+    return fail(res, 409, 'This device is already registered as "' + claim.registeredAs + '". Post with that nickname — one account per device.');
+  }
+
   let image = null;
   if (body.image && body.image.data) {
     const name = String(body.image.name || 'image');
@@ -282,6 +318,10 @@ async function createPost(req, res, body) {
   let storedPath = null;
   try {
     if (image) {
+      const ready = await db.ensureBucket();
+      if (!ready) {
+        throw Object.assign(new Error('Image storage is not available in the Supabase project (the "' + db.BUCKET + '" bucket could not be created).'), { status: 503 });
+      }
       const path = 'posts/' + project.id + '/' + image.sha256.slice(0, 8) + '-' + image.name;
       await db.upload(path, image.buffer, image.mime);
       storedPath = path;
@@ -323,6 +363,10 @@ async function createComment(req, res, body) {
 
   const nickname = core.cleanNickname(body.nickname);
   if (!nickname) return fail(res, 400, 'Choose a display nickname of 2-40 characters (letters, numbers, spaces, . _ -).');
+  const device = await deviceAccount(req);
+  if (device.nickname && device.nickname.toLowerCase() !== nickname.toLowerCase()) {
+    return fail(res, 409, 'This device is already registered as "' + device.nickname + '". Comment with that nickname.');
+  }
   const text = core.cleanText(body.body, 2000);
   if (text.length < 2) return fail(res, 400, 'Write at least 2 characters.');
   if (!(await allow(req, 'comment'))) return fail(res, 429, 'Too many comments from this connection. Try again later.');
