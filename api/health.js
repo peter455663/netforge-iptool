@@ -75,6 +75,22 @@ module.exports = async function handler(req, res) {
       message: 'Connected to the Supabase project (categories visible: ' + (count || 0) + ').',
       hint: '',
     };
+    try {
+      const info = await db.bucketInfo();
+      report.storage = info.exists
+        ? { state: 'ok', message: 'The "' + info.bucket + '" bucket exists; image uploads will work.', hint: '' }
+        : {
+          state: 'warn',
+          message: 'The "' + info.bucket + '" bucket does not exist yet.',
+          hint: 'It is created automatically the first time an image is posted. You can also create it in Supabase → Storage.',
+        };
+    } catch (err) {
+      report.storage = {
+        state: 'error',
+        message: String((err && err.message) || 'The storage check failed.'),
+        hint: 'Storage uses the same Supabase project and key as the database.',
+      };
+    }
   } catch (err) {
     report.status = 'error';
     report.database = describe(err);
@@ -82,24 +98,6 @@ module.exports = async function handler(req, res) {
       state: 'unknown',
       message: 'Storage is only checked once the database connection works.',
       hint: '',
-    };
-    return json(res, 200, report, { cache: 0 });
-  }
-
-  try {
-    const info = await db.bucketInfo();
-    report.storage = info.exists
-      ? { state: 'ok', message: 'The "' + info.bucket + '" bucket exists; image uploads will work.', hint: '' }
-      : {
-        state: 'warn',
-        message: 'The "' + info.bucket + '" bucket does not exist yet.',
-        hint: 'It is created automatically the first time an image is posted. You can also create it in Supabase → Storage.',
-      };
-  } catch (err) {
-    report.storage = {
-      state: 'error',
-      message: String((err && err.message) || 'The storage check failed.'),
-      hint: 'Storage uses the same Supabase project and key as the database.',
     };
   }
 
