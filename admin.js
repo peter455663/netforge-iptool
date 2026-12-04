@@ -351,7 +351,6 @@
       <div class="nf-auth">
         <div class="nf-auth-card">
           <h1>${escapeHtml(t('login'))}</h1>
-          <p class="nf-muted">Sign in first</p>
           <form id="login-form">
             <label>${escapeHtml(t('username'))}<input name="username" autocomplete="username" required></label>
             <label>${escapeHtml(t('password'))}<input name="password" type="password" autocomplete="current-password" required></label>
@@ -772,7 +771,7 @@
       ul.className = 'nf-list';
       entries.forEach((e) => {
         const li = document.createElement('li');
-        li.innerHTML = `<span>${escapeHtml(e.action)}</span><span class="nf-muted">${escapeHtml(e.targetType || '')} ${escapeHtml(e.targetId || '')} · ${fmtDate(e.created_at)}</span>`;
+        li.innerHTML = `<span>${escapeHtml(e.action)}</span><span class="nf-muted">${escapeHtml(e.targetType || '')} ${escapeHtml(e.targetId || '')} · ${fmtDate(e.createdAt)}</span>`;
         ul.appendChild(li);
       });
       list.appendChild(ul);

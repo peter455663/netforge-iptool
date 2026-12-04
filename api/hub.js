@@ -10,6 +10,8 @@ const db = require('../lib/db');
 const core = require('../lib/hub-core');
 const auth = require('../lib/auth');
 const moderation = require('../lib/moderation');
+const block = require('../lib/ipblock');
+const wordfilter = require('../lib/wordfilter');
 
 const MAX_BODY = 6 * 1024 * 1024;          // Vercel caps request bodies around 4.5 MB
 const MAX_IMAGE_BYTES = 2_500_000;         // 2.5 MB before base64 encoding
@@ -317,6 +319,9 @@ async function createPost(req, res, body) {
   } catch (err) {
     return fail(res, err.status || 503, 'Moderation service temporarily unavailable. Please retry shortly.');
   }
+  let bannedWords = [];
+  try { bannedWords = await wordfilter.hits([title, text, nickname, link].join(' ')); } catch (_) { bannedWords = []; }
+  if (bannedWords.length) flagged = true;
   const status = flagged ? 'pending' : 'published';
   const now = new Date().toISOString();
 
@@ -338,7 +343,9 @@ async function createPost(req, res, body) {
         repo_url: link,
         status,
         published_at: status === 'published' ? now : null,
-        moderation_note: flagged ? 'Auto-moderation flagged this post.' : null,
+        moderation_note: bannedWords.length
+          ? 'Banned word in the post: ' + bannedWords.join(', ').slice(0, 120)
+          : (flagged ? 'Auto-moderation flagged this post.' : null),
       });
       project = rows[0];
     } catch (err) {
@@ -410,6 +417,9 @@ async function createComment(req, res, body) {
   } catch (err) {
     return fail(res, err.status || 503, 'Moderation service temporarily unavailable. Please retry shortly.');
   }
+  try {
+    if ((await wordfilter.hits(text + ' ' + nickname)).length) flagged = true;
+  } catch (_) { /* the word filter must never block a comment */ }
   const status = flagged ? 'hidden' : 'published';
   await db.insert('project_comments', {
     project_id: post.id,
@@ -466,6 +476,9 @@ module.exports = async function handler(req, res) {
     return fail(res, 503, 'The community feed is not configured on this deployment yet (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).');
   }
   try {
+    if (await block.blocked(req)) {
+      return fail(res, 403, 'Access from this network has been closed by the administrator.');
+    }
     if (req.method === 'GET') return await handleGet(req, res);
     const body = await readJsonBody(req, MAX_BODY);
     return await handlePost(req, res, body);

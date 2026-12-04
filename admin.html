@@ -1,61 +1,187 @@
 <!doctype html>
-<html lang="en">
+<html lang="hu">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#101514" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>NETFORGE — Setup status</title>
+  <meta name="referrer" content="no-referrer" />
+  <title>NETFORGE — Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="modern.css" />
   <style>
-    .status-page { max-width: 760px; margin: 0 auto; padding: 48px 22px 70px; }
-    .status-page h1 { font-size: 26px; letter-spacing: -.8px; margin: 0 0 8px; }
-    .status-page .lead { font-size: 12px; line-height: 1.7; color: #8d9c93; margin: 0 0 22px; }
-    .status-card { border: 1px solid #2b3d33; background: var(--panel); border-radius: 4px; padding: 16px 18px; margin-bottom: 14px; }
-    .status-card h2 { font: 10px 'DM Mono', monospace; letter-spacing: 1px; text-transform: uppercase; color: #9db0a4; margin: 0 0 12px; }
-    .status-row { display: flex; gap: 12px; align-items: flex-start; padding: 9px 0; border-top: 1px solid #1d2a23; }
-    .status-row:first-of-type { border-top: 0; }
-    .status-badge { flex: none; min-width: 74px; text-align: center; font: 9px 'DM Mono', monospace; letter-spacing: .6px; text-transform: uppercase; padding: 3px 7px; border-radius: 2px; border: 1px solid; }
-    .status-badge.ok { color: #8fd0a8; border-color: #2f5c41; background: #10201a; }
-    .status-badge.bad { color: #e08d8d; border-color: #5c2f2f; background: #201010; }
-    .status-badge.warn { color: #e0c98d; border-color: #5c512f; background: #201d10; }
-    .status-body strong { display: block; font-size: 12px; margin-bottom: 3px; }
-    .status-body p { margin: 0; font-size: 11px; line-height: 1.65; color: #93a29a; }
-    .status-body p.hint { margin-top: 4px; color: #d7b98a; }
-    .status-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-    .status-note { border-left: 2px solid #31503d; background: #101713; padding: 14px 16px; border-radius: 0 3px 3px 0; }
-    .status-note h2 { font-size: 10px; margin: 0 0 7px; text-transform: uppercase; letter-spacing: 1px; color: #9db0a4; }
-    .status-note ol { margin: 0; padding-left: 18px; font-size: 11px; line-height: 1.9; color: #8f9d94; }
-    .status-note code { font: 10px 'DM Mono', monospace; color: #b7c4bc; }
-    .status-summary { display: flex; gap: 8px; align-items: center; margin: 0 0 18px; font: 10px 'DM Mono', monospace; color: #8d9c93; }
-    .status-dot-live { width: 8px; height: 8px; border-radius: 50%; background: #5fae7d; display: inline-block; }
-    .status-dot-live.bad { background: #d07272; }
+    :root {
+      --bg: #0b100e;
+      --panel: #101714;
+      --panel-2: #0e1512;
+      --line: #24352c;
+      --line-soft: #1b2a22;
+      --text: #e4ece7;
+      --muted: #8d9c93;
+      --accent: #6fcf97;
+      --accent-dim: #2f5c41;
+      --danger: #e08d8d;
+      --danger-dim: #5c2f2f;
+      --warn: #e0c98d;
+      --warn-dim: #5c512f;
+      --ok: #8fd0a8;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(1200px 600px at 15% -10%, #12241b 0%, transparent 60%), var(--bg);
+      color: var(--text);
+      font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .admin-shell { max-width: 1180px; margin: 0 auto; padding: 24px 20px 64px; }
+    .admin-top {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      padding: 14px 18px; border: 1px solid var(--line); border-radius: 6px;
+      background: linear-gradient(180deg, #121b17, #0e1512);
+    }
+    .admin-brand { font: 800 15px 'Manrope'; letter-spacing: .5px; display: flex; align-items: center; gap: 9px; }
+    .admin-brand span.mark {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 26px; height: 26px; border-radius: 5px; background: #14251c;
+      border: 1px solid var(--accent-dim); color: var(--accent);
+      font: 700 11px 'DM Mono', monospace;
+    }
+    .admin-brand small { display: block; font: 9px 'DM Mono', monospace; letter-spacing: 1.4px; color: var(--muted); }
+    .admin-top .spacer { flex: 1 1 auto; }
+    .admin-user { font: 11px 'DM Mono', monospace; color: var(--muted); }
+    .lang-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+    .lang-switch button {
+      background: transparent; border: 0; color: var(--muted); cursor: pointer;
+      font: 10px 'DM Mono', monospace; padding: 6px 9px; letter-spacing: .8px;
+    }
+    .lang-switch button.active { background: #16241d; color: var(--accent); }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+      border: 1px solid var(--line); background: #131d18; color: var(--text);
+      border-radius: 4px; padding: 8px 13px; font: 11px 'DM Mono', monospace;
+      letter-spacing: .3px; transition: border-color .15s, background .15s;
+    }
+    .btn:hover { border-color: #3d5c49; background: #16241d; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary { background: #1b3325; border-color: var(--accent-dim); color: #cdeed8; }
+    .btn-primary:hover { background: #224230; }
+    .btn-danger { color: var(--danger); border-color: var(--danger-dim); background: #1b1212; }
+    .btn-danger:hover { background: #241515; }
+    .btn-warn { color: var(--warn); border-color: var(--warn-dim); background: #1b1811; }
+    .btn-sm { padding: 5px 9px; font-size: 10px; }
+    .btn-ghost { background: transparent; }
+
+    .card {
+      border: 1px solid var(--line); background: var(--panel);
+      border-radius: 6px; padding: 18px; margin-top: 16px;
+    }
+    .card h2 {
+      margin: 0 0 4px; font: 10px 'DM Mono', monospace; letter-spacing: 1.3px;
+      text-transform: uppercase; color: #9db0a4;
+    }
+    .card p.lead { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
+
+    .auth-wrap { max-width: 440px; margin: 8vh auto 0; }
+    .auth-wrap .card { padding: 26px; }
+    .auth-wrap h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -.6px; }
+    .auth-wrap .sub { margin: 0 0 20px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .field { display: grid; gap: 6px; margin-bottom: 14px; }
+    .field label { font: 9px 'DM Mono', monospace; letter-spacing: 1px; text-transform: uppercase; color: #91a297; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 10px 12px; background: #0d1512; border: 1px solid var(--line);
+      border-radius: 4px; color: var(--text); font: 12px 'DM Mono', monospace;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: #4d7a60; }
+    .form-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .msg { font-size: 11px; color: var(--muted); min-height: 17px; }
+    .msg.err { color: var(--danger); }
+    .msg.ok { color: var(--ok); }
+
+    .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 18px; border-bottom: 1px solid var(--line); }
+    .tabs button {
+      background: transparent; border: 1px solid transparent; border-bottom: 0;
+      color: var(--muted); cursor: pointer; padding: 9px 14px;
+      font: 10px 'DM Mono', monospace; letter-spacing: .8px; text-transform: uppercase;
+      border-radius: 4px 4px 0 0;
+    }
+    .tabs button:hover { color: var(--text); }
+    .tabs button.active { color: var(--accent); background: var(--panel); border-color: var(--line); }
+    .tabs .count { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 8px; background: #1c2b23; color: #b9cdc0; font-size: 9px; }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(154px, 1fr)); gap: 10px; }
+    .kpi { border: 1px solid var(--line-soft); background: var(--panel-2); border-radius: 5px; padding: 13px 14px; }
+    .kpi strong { display: block; font-size: 25px; font-weight: 700; letter-spacing: -.8px; line-height: 1.2; }
+    .kpi span { display: block; margin-top: 3px; font: 9px 'DM Mono', monospace; letter-spacing: .9px; text-transform: uppercase; color: var(--muted); }
+    .kpi.accent strong { color: var(--accent); }
+
+    .range { display: inline-flex; gap: 4px; margin-left: auto; }
+    .card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .card-head h2 { margin: 0; }
+
+    .chart { display: flex; align-items: flex-end; gap: 4px; height: 150px; padding: 10px 0 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+    .bar-wrap { flex: 1 1 0; min-width: 9px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; position: relative; }
+    .bar { width: 100%; max-width: 26px; background: linear-gradient(180deg, #4f9c6d, #22402f); border-radius: 2px 2px 0 0; min-height: 1px; }
+    .bar-wrap small { display: block; margin-top: 4px; font: 8px 'DM Mono', monospace; color: #6d7f74; white-space: nowrap; transform: rotate(-45deg); transform-origin: top left; height: 16px; }
+    .chart-legend { margin-top: 8px; font: 9px 'DM Mono', monospace; color: var(--muted); }
+
+    .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .mini-table { width: 100%; border-collapse: collapse; font: 11px 'DM Mono', monospace; }
+    .mini-table th { text-align: left; font-weight: 400; color: var(--muted); font-size: 9px; letter-spacing: .8px; text-transform: uppercase; padding: 5px 4px; border-bottom: 1px solid var(--line); }
+    .mini-table td { padding: 5px 4px; border-bottom: 1px solid #16211c; color: #c4d2c9; }
+    .mini-table td.num { text-align: right; color: var(--text); }
+    .empty { padding: 26px 10px; text-align: center; color: var(--muted); font-size: 12px; }
+
+    .row-card { border: 1px solid var(--line-soft); background: var(--panel-2); border-radius: 5px; padding: 13px 14px; margin-bottom: 10px; }
+    .row-card h3 { margin: 0 0 5px; font-size: 14px; font-weight: 600; letter-spacing: -.2px; }
+    .row-meta { font: 10px 'DM Mono', monospace; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .row-body { margin: 8px 0 0; font-size: 12px; color: #b8c7bd; white-space: pre-wrap; word-break: break-word; }
+    .row-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 11px; }
+    .row-flex { display: flex; gap: 13px; align-items: flex-start; }
+    .thumb { width: 84px; height: 62px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); background: #0c1310; flex: none; cursor: zoom-in; }
+    .row-main { flex: 1 1 auto; min-width: 0; }
+
+    .badge { display: inline-block; font: 9px 'DM Mono', monospace; letter-spacing: .7px; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; border: 1px solid; }
+    .badge.published, .badge.open { color: var(--ok); border-color: var(--accent-dim); background: #10201a; }
+    .badge.pending { color: var(--warn); border-color: var(--warn-dim); background: #201d10; }
+    .badge.removed, .badge.rejected, .badge.dismissed { color: var(--danger); border-color: var(--danger-dim); background: #201010; }
+    .badge.resolved, .badge.hidden { color: #a9b8ae; border-color: #384a40; background: #141d19; }
+    .badge.bug { color: #e0a88d; border-color: #5c3f2f; background: #201610; }
+    .badge.idea { color: #8db9e0; border-color: #2f455c; background: #101820; }
+    .badge.abuse { color: var(--danger); border-color: var(--danger-dim); background: #201010; }
+    .badge.other { color: #b0a8e0; border-color: #403a5c; background: #161020; }
+
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .toolbar input[type="search"] { flex: 1 1 200px; padding: 8px 11px; background: #0d1512; border: 1px solid var(--line); border-radius: 4px; color: var(--text); font: 11px 'DM Mono', monospace; }
+    .toolbar select { padding: 8px 9px; background: #0d1512; border: 1px solid var(--line); border-radius: 4px; color: var(--text); font: 10px 'DM Mono', monospace; }
+    .pager { display: flex; align-items: center; gap: 10px; justify-content: center; margin-top: 14px; font: 10px 'DM Mono', monospace; color: var(--muted); }
+
+    .notice { border-left: 2px solid var(--warn-dim); background: #17150f; padding: 12px 14px; border-radius: 0 4px 4px 0; font-size: 12px; color: #d8cba9; }
+    .notice code { font: 10.5px 'DM Mono', monospace; color: #e6dcc4; }
+    .hint { font-size: 11px; color: var(--muted); margin: 8px 0 0; }
+    .status-grid { display: grid; gap: 8px; }
+    .status-line { display: flex; gap: 10px; align-items: baseline; font-size: 12px; border-top: 1px solid var(--line-soft); padding-top: 8px; }
+    .status-line:first-child { border-top: 0; padding-top: 0; }
+    .status-line b { font: 10px 'DM Mono', monospace; min-width: 130px; color: #a8b8ae; font-weight: 400; }
+    .status-line span { color: var(--muted); }
+    .foot { margin-top: 26px; text-align: center; font: 10px 'DM Mono', monospace; color: #5f7067; }
+    @media (max-width: 620px) {
+      .admin-shell { padding: 14px 12px 48px; }
+      .auth-wrap { margin-top: 4vh; }
+      .kpi strong { font-size: 21px; }
+    }
   </style>
 </head>
 <body>
-  <main class="status-page">
-    <h1>Deployment status</h1>
-    <p class="lead">Read-only check of the community feed's configuration. It shows whether the values are present and what the Supabase API answers — never the values themselves. No login, no password, no codes.</p>
-    <div class="status-summary" id="status-summary"><span class="status-dot-live"></span> Checking…</div>
-    <div id="status-rows"><div class="status-card"><p class="status-body">Loading…</p></div></div>
-    <div class="status-actions" style="margin-bottom:18px">
-      <button class="btn btn-primary" id="status-refresh" type="button">Check again</button>
-      <a class="btn" href="https://supabase.com/dashboard/project/_/settings/api" target="_blank" rel="noopener noreferrer">Supabase API keys ↗</a>
-      <a class="btn" href="https://vercel.com/magyar-gps/netforge-iptool/settings/environment-variables" target="_blank" rel="noopener noreferrer">Vercel env variables ↗</a>
-      <a class="btn" href="/#hub">← Community feed</a>
-    </div>
-    <section class="status-note">
-      <h2>What has to be set (once)</h2>
-      <ol>
-        <li><code>SUPABASE_URL</code> — Supabase → Project Settings → API → Project URL, e.g. <code>https://abcdefgh.supabase.co</code>. No trailing slash.</li>
-        <li><code>SUPABASE_SERVICE_ROLE_KEY</code> — the same page, the long <code>service_role</code> key (starts with <code>eyJ</code>), not the <code>anon</code> key and not a hash.</li>
-        <li>Add both to Vercel → Project → Settings → Environment Variables for <b>Production</b>, then redeploy once.</li>
-        <li>The database tables come from <code>supabase/migrations</code>; run them in order in the Supabase SQL editor.</li>
-      </ol>
-    </section>
-  </main>
-  <script src="admin-status.js" defer></script>
+  <div class="admin-shell" id="admin-root">
+    <div class="card"><p class="lead">Loading…</p></div>
+  </div>
+  <script src="admin.js" defer></script>
 </body>
 </html>
