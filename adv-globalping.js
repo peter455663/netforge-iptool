@@ -12,7 +12,7 @@
 
   NF.worldMap = function (points, opts) {
     const o = opts || {};
-    const markers = (points || []).filter((p) => typeof p.lat === 'number' && typeof p.lon === 'number' && !isNaN(p.lat) && !isNaN(p.lon));
+    const markers = (points || []).filter((p) => typeof p.lat === 'number' && typeof p.lon === 'number' && !isNaN(p.lat) && !isNaN(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180);
     let grat = '';
     for (let lon = -180; lon <= 180; lon += 30) {
       const [x] = project(0, lon);
@@ -22,15 +22,32 @@
       const [, y] = project(lat, 0);
       grat += '<line class="grat" x1="0" y1="' + y + '" x2="' + W + '" y2="' + y + '"/>';
     }
+    // Place each label beside its marker, flip it left near the right edge and
+    // nudge it up or down when it would cover an earlier label.
+    const placed = [];
     const marks = markers.map((p) => {
       const [x, y] = project(p.lat, p.lon);
-      // Keep every label inside the canvas: flip it to the left of the marker
-      // near the right edge and clamp it vertically at the poles.
-      let tx = x + 5, ty = y - 4, anchor = 'start';
-      if (tx > W - 8) { tx = x - 5; anchor = 'end'; }
-      ty = Math.max(9, Math.min(H - 3, ty));
-      return '<g><circle class="marker' + (p.bad ? ' bad' : '') + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (p.size || 3.4) + '"><title>' + NF.esc(p.label || '') + '</title></circle>' +
-        (p.text ? '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + anchor + '">' + NF.esc(p.text) + '</text>' : '') + '</g>';
+      const r = p.size || 3.4;
+      let text = '';
+      if (p.text) {
+        const label = String(p.text);
+        const w = label.length * 5.3 + 4;
+        const left = x + 5 + w > W - 4;
+        const tx = left ? x - 5 : x + 5;
+        const box = (ty) => {
+          const x1 = left ? tx - w : tx;
+          return [x1, ty - 8, x1 + w, ty + 3];
+        };
+        const overlaps = (b) => placed.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+        let ty = Math.max(10, Math.min(H - 4, y - 4));
+        for (const dy of [0, -11, 11, -22, 22, -33, 33]) {
+          const candidate = Math.max(10, Math.min(H - 4, ty + dy));
+          const b = box(candidate);
+          if (!overlaps(b)) { ty = candidate; placed.push(b); break; }
+        }
+        text = '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + (left ? 'end' : 'start') + '">' + NF.esc(label) + '</text>';
+      }
+      return '<g><circle class="marker' + (p.bad ? ' bad' : '') + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '"><title>' + NF.esc(p.label || '') + '</title></circle>' + text + '</g>';
     }).join('');
     return '<div class="nf-world-map"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + NF.esc(o.label || 'World map of measurement locations') + '">' +
       '<rect class="sea" width="' + W + '" height="' + H + '"/>' +

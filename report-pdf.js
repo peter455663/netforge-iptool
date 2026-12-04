@@ -293,7 +293,7 @@
       { type: 'rect', x: 0, y: 0, w: W, h: H, fill: [0.965, 0.975, 0.968], stroke: null, lw: 0 },
       { type: 'path', d: path, fill: [0.815, 0.865, 0.835], stroke: [0.56, 0.63, 0.59], lw: 0.5 },
     ];
-    const valid = (points || []).filter((p) => p && !isNaN(p.lat) && !isNaN(p.lon));
+    const valid = (points || []).filter((p) => p && !isNaN(p.lat) && !isNaN(p.lon) && Math.abs(Number(p.lat)) <= 90 && Math.abs(Number(p.lon)) <= 180);
     valid.forEach((p) => {
       const x = ((Number(p.lon) + 180) / 360) * W;
       const y = ((90 - Number(p.lat)) / 180) * H;

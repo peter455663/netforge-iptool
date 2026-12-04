@@ -201,8 +201,8 @@ table.nf-tbl{width:100%;border-collapse:collapse;font-size:12px;min-width:100%}
    ========================================================================== */
 .nf-world-map{margin-top:11px;border:1px solid var(--line);border-radius:3px;overflow:hidden;line-height:0;background:#0d1411;display:flex;align-items:center;justify-content:center}
 .nf-world-map svg{display:block;width:100%;height:auto;max-width:840px;aspect-ratio:2/1}
-.nf-world-map .sea{fill:#0d1411}
-.nf-world-map .land{fill:#1b2620;stroke:#33483f;stroke-width:.7;stroke-linejoin:round}
+.nf-world-map .sea{fill:#0b1210}
+.nf-world-map .land{fill:#26332c;stroke:#48604f;stroke-width:.7;stroke-linejoin:round}
 .nf-world-map .grat{stroke:#1f2c26;stroke-width:.6;vector-effect:non-scaling-stroke}
 .nf-world-map .marker{fill:var(--green);stroke:#0b100e;stroke-width:1.2;vector-effect:non-scaling-stroke}
 .nf-world-map .marker.bad{fill:var(--red)}
