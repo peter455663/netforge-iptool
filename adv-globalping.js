@@ -32,8 +32,9 @@
       if (p.text) {
         const label = String(p.text);
         const w = label.length * 5.3 + 4;
-        const left = x + 5 + w > W - 4;
-        const tx = left ? x - 5 : x + 5;
+        const gap = r + 3;
+        const left = x + gap + w > W - 4;
+        const tx = left ? x - gap : x + gap;
         const box = (ty) => {
           const x1 = left ? tx - w : tx;
           return [x1, ty - 8, x1 + w, ty + 3];
