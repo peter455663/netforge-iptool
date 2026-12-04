@@ -21,6 +21,16 @@
       accept: 'Elfogadom',
       decline: 'Elutasítom',
       privacy: 'Adatvédelem',
+      privacyHide: 'Adatvédelem elrejtése',
+      privacyTitle: 'Mit tárolunk',
+      privacyPoints: [
+        'A döntésedet egy saját süti (nf_consent) őrzi meg egy évig. Ez az egyetlen süti, amit a látogatásodról tárolunk.',
+        'Mérést csak elfogadás után végzünk: névtelen oldalmegnyitás, eszköztípus és ország. IP-címet, követő sütit és hirdetési azonosítót nem tárolunk.',
+        'Ha a közösségben posztot vagy kommentet írsz, a név védelmére egy szerveroldali, HttpOnly eszközazonosító süti jön létre; a beírt név és szöveg nyilvános.',
+        'Az összesített számokat csak az adminisztrátor látja, a nyers események körülbelül 400 nap után törlődnek.',
+        'A kedvencek, előzmények és monitorok adatai kizárólag a böngésződben maradnak.',
+        'A döntést bármikor módosíthatod a sütik törlésével; utána újra megkérdezzük.',
+      ],
     },
     en: {
       title: 'Cookies and measurement',
@@ -29,6 +39,16 @@
       accept: 'Accept',
       decline: 'Decline',
       privacy: 'Privacy',
+      privacyHide: 'Hide privacy details',
+      privacyTitle: 'What we store',
+      privacyPoints: [
+        'Your choice is kept in one first-party cookie (nf_consent) for a year. It is the only cookie stored about your visit.',
+        'Measurement runs only after you accept: an anonymous page view, the device type and the country. We never store your IP address, tracking cookies or advertising ids.',
+        'If you post or comment in the community, a server-side HttpOnly device id cookie protects your nickname; the nickname and text you submit are public.',
+        'Only the administrator sees the aggregate numbers, and raw events are purged after about 400 days.',
+        'Favorites, history and monitors stay in your browser only.',
+        'You can change your choice at any time by clearing cookies; we will ask again.',
+      ],
     },
   };
 
@@ -120,7 +140,11 @@
       <div class="consent-banner" role="dialog" aria-modal="true" aria-labelledby="nf-consent-title">
         <div class="consent-body">
           <strong id="nf-consent-title">${copy.title}</strong>
-          <p>${copy.text} <a href="#privacy" data-consent-link="1">${copy.privacy}</a></p>
+          <p>${copy.text} <a href="#privacy" data-consent-link="1" aria-expanded="false" aria-controls="nf-consent-privacy">${copy.privacy}</a></p>
+          <div class="consent-privacy" id="nf-consent-privacy" hidden>
+            <strong>${copy.privacyTitle}</strong>
+            <ul>${copy.privacyPoints.map((point) => `<li>${point}</li>`).join('')}</ul>
+          </div>
           <p class="consent-hint">${copy.hint}</p>
         </div>
         <div class="consent-actions">
@@ -134,8 +158,21 @@
     gate.querySelectorAll('[data-consent]').forEach((button) => {
       button.addEventListener('click', () => choose(button.dataset.consent));
     });
+    /* The privacy link opens a scrollable summary inside the notice; it must not
+       navigate away while the visitor still has to accept or decline. */
     const link = gate.querySelector('[data-consent-link]');
-    if (link) link.addEventListener('click', (event) => event.preventDefault());
+    const panel = gate.querySelector('#nf-consent-privacy');
+    if (link && panel) {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        const opening = panel.hidden;
+        const copy = copyFor(gate.dataset.lang);
+        panel.hidden = !opening;
+        link.setAttribute('aria-expanded', opening ? 'true' : 'false');
+        link.textContent = opening ? copy.privacyHide : copy.privacy;
+        if (opening) panel.scrollIntoView({ block: 'nearest' });
+      });
+    }
     if (focusPrimary) {
       const primary = gate.querySelector('[data-consent="granted"]');
       if (primary) primary.focus({ preventScroll: true });
