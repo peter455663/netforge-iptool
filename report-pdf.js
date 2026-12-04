@@ -266,10 +266,10 @@
       let captured;
       try { captured = svgShapes(svg); } catch (_) { return; }
       if (!captured.shapes.length) return;
-      const holder = svg.closest('.nf-map, .nf-chart, .nf-graph, .panel') || svg.parentElement;
+      const holder = svg.closest('.nf-world-map, .nf-map, .nf-chart, .nf-graph, .panel') || svg.parentElement;
       let background = null;
       try { background = parseCssColor(window.getComputedStyle(holder).backgroundColor); } catch (_) {}
-      const label = svg.closest('.nf-map') ? 'World map'
+      const label = svg.closest('.nf-world-map, .nf-map') ? 'World map'
         : svg.closest('.nf-graph') ? 'Relationship graph'
           : svg.classList.contains('nf-chart') ? 'Chart'
             : (svg.getAttribute('aria-label') || 'Visual');

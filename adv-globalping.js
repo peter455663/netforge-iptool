@@ -24,10 +24,15 @@
     }
     const marks = markers.map((p) => {
       const [x, y] = project(p.lat, p.lon);
+      // Keep every label inside the canvas: flip it to the left of the marker
+      // near the right edge and clamp it vertically at the poles.
+      let tx = x + 5, ty = y - 4, anchor = 'start';
+      if (tx > W - 8) { tx = x - 5; anchor = 'end'; }
+      ty = Math.max(9, Math.min(H - 3, ty));
       return '<g><circle class="marker' + (p.bad ? ' bad' : '') + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (p.size || 3.4) + '"><title>' + NF.esc(p.label || '') + '</title></circle>' +
-        (p.text ? '<text x="' + (x + 4).toFixed(1) + '" y="' + (y - 3).toFixed(1) + '">' + NF.esc(p.text) + '</text>' : '') + '</g>';
+        (p.text ? '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + anchor + '">' + NF.esc(p.text) + '</text>' : '') + '</g>';
     }).join('');
-    return '<div class="nf-map"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + NF.esc(o.label || 'World map of measurement locations') + '">' +
+    return '<div class="nf-world-map"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + NF.esc(o.label || 'World map of measurement locations') + '">' +
       '<rect class="sea" width="' + W + '" height="' + H + '"/>' +
       '<path class="land" d="' + (window.NF_WORLD_PATH || '') + '"/>' + grat + marks + '</svg></div>' +
       (o.legend ? '<div class="nf-hint" style="margin-top:5px">' + o.legend + '</div>' : '');

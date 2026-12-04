@@ -95,13 +95,13 @@ table.nf-tbl{width:100%;border-collapse:collapse;font-size:12px;min-width:100%}
 .nf-chart .area{fill:color-mix(in srgb,var(--green) 14%,transparent)}
 .nf-chart .pt{fill:var(--green)}
 
-.nf-map{background:var(--panel);border:1px solid var(--line);border-radius:8px;position:relative;overflow:hidden}
-.nf-map svg{display:block;width:100%;height:auto}
-.nf-map .land{fill:var(--panel2);stroke:var(--line);stroke-width:.4}
-.nf-map .grat{stroke:var(--line);stroke-width:.4}
-.nf-map .marker{fill:var(--green);stroke:var(--panel);stroke-width:.8}
-.nf-map .marker.bad{fill:var(--red)}
-.nf-map text{fill:var(--muted);font:7px 'DM Mono',monospace}
+.nf-world-map{background:var(--panel);border:1px solid var(--line);border-radius:8px;position:relative;overflow:hidden}
+.nf-world-map svg{display:block;width:100%;height:auto}
+.nf-world-map .land{fill:var(--panel2);stroke:var(--line);stroke-width:.4}
+.nf-world-map .grat{stroke:var(--line);stroke-width:.4}
+.nf-world-map .marker{fill:var(--green);stroke:var(--panel);stroke-width:.8}
+.nf-world-map .marker.bad{fill:var(--red)}
+.nf-world-map text{fill:var(--muted);font:7px 'DM Mono',monospace}
 
 .nf-graph{background:var(--panel);border:1px solid var(--line);border-radius:8px;position:relative}
 .nf-graph svg{display:block;width:100%;height:auto}
@@ -199,19 +199,19 @@ table.nf-tbl{width:100%;border-collapse:collapse;font-size:12px;min-width:100%}
    from world-map.js. Without these rules the box kept no height and the shapes
    had no paint, so the map area looked empty.
    ========================================================================== */
-.nf-map{margin-top:11px;border:1px solid var(--line);border-radius:3px;overflow:hidden;line-height:0;background:#0d1411}
-.nf-map svg{display:block;width:100%;height:auto;aspect-ratio:2/1}
-.nf-map .sea{fill:#0d1411}
-.nf-map .land{fill:#1b2620;stroke:#33483f;stroke-width:.7;stroke-linejoin:round}
-.nf-map .grat{stroke:#1f2c26;stroke-width:.6;vector-effect:non-scaling-stroke}
-.nf-map .marker{fill:var(--green);stroke:#0b100e;stroke-width:1.2;vector-effect:non-scaling-stroke}
-.nf-map .marker.bad{fill:var(--red)}
-.nf-map text{fill:var(--text);font:9px 'DM Mono',monospace;paint-order:stroke;stroke:#0d1411;stroke-width:2.4px;stroke-linejoin:round}
-body.light .nf-map{background:#eef3f0}
-body.light .nf-map .sea{fill:#eef3f0}
-body.light .nf-map .land{fill:#d5e2d9;stroke:#a7bbb0}
-body.light .nf-map .grat{stroke:#c6d5cb}
-body.light .nf-map text{stroke:#eef3f0}
+.nf-world-map{margin-top:11px;border:1px solid var(--line);border-radius:3px;overflow:hidden;line-height:0;background:#0d1411;display:flex;align-items:center;justify-content:center}
+.nf-world-map svg{display:block;width:100%;height:auto;max-width:840px;aspect-ratio:2/1}
+.nf-world-map .sea{fill:#0d1411}
+.nf-world-map .land{fill:#1b2620;stroke:#33483f;stroke-width:.7;stroke-linejoin:round}
+.nf-world-map .grat{stroke:#1f2c26;stroke-width:.6;vector-effect:non-scaling-stroke}
+.nf-world-map .marker{fill:var(--green);stroke:#0b100e;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.nf-world-map .marker.bad{fill:var(--red)}
+.nf-world-map text{fill:var(--text);font:9px 'DM Mono',monospace;paint-order:stroke;stroke:#0d1411;stroke-width:2.4px;stroke-linejoin:round}
+body.light .nf-world-map{background:#eef3f0}
+body.light .nf-world-map .sea{fill:#eef3f0}
+body.light .nf-world-map .land{fill:#d5e2d9;stroke:#a7bbb0}
+body.light .nf-world-map .grat{stroke:#c6d5cb}
+body.light .nf-world-map text{stroke:#eef3f0}
 
 /* ============================================================================
    MOBILE / TOUCH LAYER
@@ -252,7 +252,7 @@ body.light .nf-map text{stroke:#eef3f0}
   #app .tool-card strong,#app .tool-row strong,#app .script-item strong,#app .nf-tbl td,
   #app .result-table td,#app .nf-sub em{font-size:11px}
   #app .panel-head,#app .nf-tool strong,#app .nf-card h4,#app .tool-box h3{font-size:12px}
-  #app .nf-chart text,#app .nf-map text{font-size:9px}
+  #app .nf-chart text,#app .nf-world-map text{font-size:9px}
   #app .allin-facts span,#app .ip-extra-grid span,#app .ip-extra-grid>div>span,#app .allin-map-head small{font-size:10px}
   #app .nf-pill.xs{font-size:10px;padding:3px 7px}
 
@@ -385,7 +385,7 @@ body.light .nf-map text{stroke:#eef3f0}
   .side-label,.nf-sub{letter-spacing:.9px}
 
   /* original dashboards */
-  .display,.nf-chart,.nf-map,.nf-graph{max-width:100%;height:auto}
+  .display,.nf-chart,.nf-world-map,.nf-graph{max-width:100%;height:auto}
   .allin-hero{grid-template-columns:1fr}
   .ip-extra-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .script-item,.diag-session{flex-wrap:wrap;gap:8px}
