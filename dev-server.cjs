@@ -26,7 +26,23 @@ function sendFile(res, file) {
   });
 }
 
+const REWRITES = {
+  '/api/admin': '/api/console?__nf_route=admin',
+  '/api/reports': '/api/console?__nf_route=reports',
+  '/api/analytics': '/api/console?__nf_route=analytics',
+  '/api/health': '/api/console?__nf_route=health',
+  '/api/site': '/api/globalping?__nf_route=site',
+};
+
 const server = http.createServer(async (req, res) => {
+  // Mirror the Vercel rewrites in vercel.json so the admin/report/health/site
+  // routes resolve during local development.
+  const original = new URL(req.url, 'http://localhost');
+  if (Object.prototype.hasOwnProperty.call(REWRITES, original.pathname)) {
+    const target = new URL(REWRITES[original.pathname], 'http://localhost');
+    for (const [key, value] of original.searchParams) target.searchParams.set(key, value);
+    req.url = target.pathname + target.search;
+  }
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname.startsWith('/api/')) {
     const name = url.pathname.slice(5).replace(/[^a-z0-9_-]/gi, '');
@@ -46,6 +62,8 @@ const server = http.createServer(async (req, res) => {
   }
   let p = decodeURIComponent(url.pathname);
   if (p === '/' || p === '') p = '/index.html';
+  // Mirror Vercel's cleanUrls for the pages that have a static .html file.
+  if (!path.extname(p) && fs.existsSync(path.join(ROOT, p + '.html'))) p += '.html';
   const file = path.normalize(path.join(ROOT, p));
   if (!file.startsWith(ROOT)) { res.writeHead(403); res.end('Forbidden'); return; }
   if (fs.existsSync(file) && fs.statSync(file).isFile()) return sendFile(res, file);

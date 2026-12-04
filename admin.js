@@ -4,8 +4,59 @@
 (function () {
   const style = document.createElement('style');
   style.textContent = `
-    .nf-auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
-    .nf-auth-card{max-width:420px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:12px}
+    .nf-auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);background:#070b09;position:relative;overflow:hidden}
+    .nf-auth::before{content:'';position:absolute;inset:-30%;background:radial-gradient(620px 620px at 18% 22%,rgba(111,207,151,.16),transparent 62%),radial-gradient(520px 520px at 82% 78%,rgba(84,142,255,.10),transparent 65%),radial-gradient(420px 420px at 70% 12%,rgba(111,207,151,.07),transparent 70%);pointer-events:none}
+    .nf-auth::after{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(111,207,151,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(111,207,151,.045) 1px,transparent 1px);background-size:46px 46px;mask-image:radial-gradient(circle at 50% 45%,#000 0%,transparent 78%);-webkit-mask-image:radial-gradient(circle at 50% 45%,#000 0%,transparent 78%);pointer-events:none}
+    .nf-auth-brand{position:relative;z-index:1;padding:56px clamp(28px,5vw,76px);display:flex;flex-direction:column;justify-content:center;gap:24px;border-right:1px solid rgba(111,207,151,.10)}
+    .nf-brandline{display:flex;align-items:center;gap:12px}
+    .nf-brandline .nf-logo{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font:700 16px Manrope,sans-serif;letter-spacing:-.5px;color:#08120c;background:linear-gradient(145deg,#8fe6b1,#4fae74);box-shadow:0 10px 30px rgba(79,174,116,.35)}
+    .nf-brandline strong{display:block;font-size:15px;letter-spacing:2.5px}
+    .nf-brandline small{display:block;font:9px 'DM Mono',monospace;letter-spacing:2px;color:#7e9187;margin-top:2px}
+    .nf-auth-brand h1{font-size:clamp(26px,3vw,40px);line-height:1.12;letter-spacing:-1.4px;margin:6px 0 0;max-width:480px}
+    .nf-auth-brand > p{margin:0;max-width:430px;color:#93a49a;font-size:13px;line-height:1.75}
+    .nf-auth-points{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:12px;max-width:430px}
+    .nf-auth-points li{display:flex;gap:11px;align-items:flex-start;font-size:12.5px;color:#b3c3b9;line-height:1.55}
+    .nf-auth-points i{flex:none;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-size:11px;color:#9fe0b6;background:rgba(111,207,151,.10);border:1px solid rgba(111,207,151,.18)}
+    .nf-auth-status{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:7px 13px;border-radius:999px;border:1px solid rgba(111,207,151,.18);background:rgba(111,207,151,.06);font:10px 'DM Mono',monospace;letter-spacing:.8px;color:#9cc4ab}
+    .nf-auth-status i{width:7px;height:7px;border-radius:50%;background:#6fcf97;box-shadow:0 0 0 4px rgba(111,207,151,.12)}
+    .nf-auth-main{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px clamp(20px,4vw,56px);gap:16px}
+    .nf-auth-card{max-width:440px;width:100%;background:linear-gradient(180deg,rgba(19,29,23,.94),rgba(10,16,13,.97));border:1px solid rgba(111,207,151,.16);border-radius:20px;padding:32px 30px;display:flex;flex-direction:column;gap:16px;box-shadow:0 40px 120px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.045)}
+    .nf-auth-head{display:flex;flex-direction:column;gap:5px}
+    .nf-auth-eyebrow{font:9.5px 'DM Mono',monospace;letter-spacing:2px;text-transform:uppercase;color:#7fbf98}
+    .nf-auth-head h1,.nf-auth-head h2{margin:0;font-size:26px;letter-spacing:-1px}
+    .nf-auth-head p{margin:2px 0 0;font-size:12.5px;color:#8d9c93;line-height:1.6}
+    .nf-auth-form{display:flex;flex-direction:column;gap:13px}
+    .nf-field{display:flex;flex-direction:column;gap:7px}
+    .nf-field > span{font:9px 'DM Mono',monospace;letter-spacing:1.3px;text-transform:uppercase;color:#8b9d92}
+    .nf-input-wrap{position:relative;display:flex;align-items:center}
+    .nf-input-wrap .nf-input-icon{position:absolute;left:13px;font-size:13px;color:#5f7a6a;pointer-events:none}
+    .nf-field input{width:100%;height:46px;padding:0 14px 0 38px;background:#0a110e;border:1px solid #23362c;border-radius:11px;color:var(--text);font:13px Manrope,sans-serif;transition:border-color .15s,box-shadow .15s,background .15s}
+    .nf-field input::placeholder{color:#54685c}
+    .nf-field input:focus{outline:none;border-color:#4d8a65;background:#0b1410;box-shadow:0 0 0 4px rgba(111,207,151,.10)}
+    .nf-field input[type="password"]{padding-right:64px}
+    .nf-eye{position:absolute;right:8px;height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#7e9487;font:9px 'DM Mono',monospace;letter-spacing:.8px;text-transform:uppercase;cursor:pointer}
+    .nf-eye:hover{color:#b7d3c2;background:rgba(111,207,151,.07)}
+    .nf-form-error{margin:0;padding:9px 12px;border-radius:9px;background:rgba(224,141,141,.09);border:1px solid rgba(224,141,141,.3);color:#f0b3b3;font-size:12px;line-height:1.5}
+    .nf-auth-submit{position:relative;height:46px;border:0;border-radius:11px;cursor:pointer;background:linear-gradient(135deg,#8fe6b1,#57b87d);color:#06110b;font:700 13px Manrope,sans-serif;letter-spacing:.2px;transition:transform .12s,box-shadow .15s,filter .15s;box-shadow:0 14px 34px rgba(87,184,125,.24)}
+    .nf-auth-submit:hover{filter:brightness(1.06);box-shadow:0 18px 40px rgba(87,184,125,.3)}
+    .nf-auth-submit:active{transform:translateY(1px)}
+    .nf-auth-submit:disabled{opacity:.65;cursor:progress}
+    .nf-auth-submit .nf-spinner{display:inline-block;width:15px;height:15px;border:2px solid rgba(6,17,11,.25);border-top-color:#06110b;border-radius:50%;animation:nf-spin .7s linear infinite;vertical-align:-3px;margin-right:8px}
+    @keyframes nf-spin{to{transform:rotate(360deg)}}
+    .nf-auth-link{align-self:center;background:none;border:0;color:#8fb69e;font-size:11.5px;cursor:pointer;padding:4px}
+    .nf-auth-link:hover{color:#b6dcc5;text-decoration:underline;text-underline-offset:3px}
+    .nf-auth-lang{display:flex;gap:4px;justify-content:center;margin-top:2px}
+    .nf-auth-lang button{background:transparent;border:1px solid #24372d;color:#7e9187;font:9px 'DM Mono',monospace;letter-spacing:.7px;padding:4px 9px;border-radius:7px;cursor:pointer}
+    .nf-auth-lang button.active{border-color:rgba(111,207,151,.4);color:#a9e0c0;background:rgba(111,207,151,.08)}
+    .nf-auth-note{margin:0;font-size:11px;line-height:1.65;color:#75877c;border-top:1px solid #1c2a22;padding-top:12px}
+    .nf-auth-foot{font:9px 'DM Mono',monospace;letter-spacing:1.4px;color:#4f6157}
+    .nf-auth-recover{display:flex;flex-direction:column;gap:13px}
+    .nf-auth-recover h2{margin:0;font-size:19px;letter-spacing:-.6px}
+    .nf-gate{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(4,9,6,.82);backdrop-filter:blur(6px)}
+    .nf-gate .nf-auth-card{max-width:430px}
+    .nf-auth-recover p{margin:0;font-size:11.5px;line-height:1.65;color:#8d9c93}
+    .nf-auth-back{align-self:flex-start;background:none;border:0;color:#8fb69e;font-size:11.5px;cursor:pointer;padding:0}
+    @media (max-width:900px){.nf-auth{grid-template-columns:1fr}.nf-auth-brand{display:none}.nf-auth-main{padding:28px 18px}.nf-auth-card{padding:26px 22px}}
     .nf-shell{min-height:100vh;display:flex;flex-direction:column}
     .nf-header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
     .nf-nav{display:flex;gap:6px;padding:10px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -22,11 +73,19 @@
     .nf-btn:disabled{opacity:.5;cursor:not-allowed}
     .nf-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
     .nf-card h3{margin:0;font-size:15px}
+    .nf-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
     .nf-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
     .nf-kpi{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px}
     .nf-kpi-label{font-size:12px;color:var(--hint,#9aa9a0)}
     .nf-kpi-value{font-size:22px}
     .nf-kpi-delta{font-size:12px;color:var(--accent)}
+    .nf-kpi-delta.up{color:#7fd8a0}
+    .nf-kpi-delta.down{color:#e79b9b}
+    .nf-compare{display:flex;flex-direction:column;gap:2px}
+    .nf-compare-row{display:grid;grid-template-columns:1fr auto auto 74px;gap:12px;align-items:baseline;padding:8px 2px;border-top:1px solid var(--line-soft);font-size:13px}
+    .nf-compare-row:first-child{border-top:0}
+    .nf-compare-row strong{font-size:16px}
+    .nf-compare-row .nf-kpi-delta{text-align:right}
     .nf-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     .nf-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
     .nf-list li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line-soft)}
@@ -37,6 +96,18 @@
     .nf-chart-labels{display:flex;gap:3px;font-size:10px;color:#9aa9a0}
     .nf-chart-labels span{flex:1;text-align:center}
     .nf-post,.nf-comment,.nf-report{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+    .nf-post-grid{display:flex;gap:14px;align-items:flex-start}
+    .nf-post-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+    .nf-metrics{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font:11px 'DM Mono',monospace;color:#9fb3a7}
+    .nf-metric-tag{border:1px solid var(--line);border-radius:999px;padding:1px 7px;font-size:10px;color:#b3c6b9}
+    .nf-metric-tag.warn{border-color:#5c512f;background:#201d10;color:#e0c98d}
+    .nf-label{display:flex;align-items:center;gap:6px;font-size:12px;color:#9aa9a0}
+    .nf-label select,.nf-toolbar select,.nf-toolbar input{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 8px;font-family:inherit}
+    .nf-toolbar-sep{width:1px;height:22px;background:var(--line)}
+    .nf-badge{font:9px 'DM Mono',monospace;text-transform:uppercase;letter-spacing:.6px;padding:1px 7px;border-radius:999px;border:1px solid var(--line)}
+    .nf-badge-published{color:#8fd0a8;border-color:#2f5c41;background:#10201a}
+    .nf-badge-pending{color:#e0c98d;border-color:#5c512f;background:#201d10}
+    .nf-badge-removed,.nf-badge-rejected{color:#e08d8d;border-color:#5c2f2f;background:#201010}
     .nf-excerpt{margin:0;color:#c9d6cf;font-size:14px}
     .nf-flags{display:flex;gap:6px;flex-wrap:wrap}
     .nf-flag{background:#2a2412;color:#f0d98a;font-size:11px;padding:2px 8px;border-radius:999px}
@@ -64,7 +135,13 @@
     tab: 'overview',
     csrf: '',
     user: null,
+    needsSetup: false,
     overviewDays: 7,
+    postsLanguage: '',
+    postsLicense: '',
+    postsFlag: '',
+    postsSaved: [],
+    auditView: 'actions',
     postsStatus: 'pending',
     postsPage: 1,
     commentsStatus: 'hidden',
@@ -304,7 +381,7 @@
     localStorage.setItem('nf-language', lang);
     const select = $('#language-select');
     if (select) select.value = lang;
-    render();
+    if (state.user) render();
   }
 
   function escapeHtml(value) {
@@ -335,6 +412,7 @@
     const info = await api('session');
     state.user = info.signedIn ? info.username : null;
     state.csrf = info.csrf || '';
+    state.needsSetup = Boolean(info.needsSetup);
     if (info.needsSetup) {
       renderSetup();
       return;
@@ -346,43 +424,140 @@
     render();
   }
 
-  function renderLogin() {
+  function authShell(cardHtml) {
+    const hu = state.lang === 'hu';
     document.body.innerHTML = `
       <div class="nf-auth">
-        <div class="nf-auth-card">
-          <h1>${escapeHtml(t('login'))}</h1>
-          <form id="login-form">
-            <label>${escapeHtml(t('username'))}<input name="username" autocomplete="username" required></label>
-            <label>${escapeHtml(t('password'))}<input name="password" type="password" autocomplete="current-password" required></label>
-            <button type="submit" class="nf-btn nf-btn-primary">${escapeHtml(t('signIn'))}</button>
-          </form>
-          <p class="nf-muted"><a href="#" id="recover-link">${state.lang === 'hu' ? 'Elfelejtetted a jelszót? Visszaállítási kód' : 'Forgot password? Use recovery code'}</a></p>
-          <div id="recover-box" hidden>
-            <form id="recover-form">
-              <label>${escapeHtml(t('username'))}<input name="username" required></label>
-              <label>${escapeHtml(t('recoveryCode'))}<input name="code" required></label>
-              <label>${escapeHtml(t('newPassword'))}<input name="password" type="password" required></label>
-              <label>${escapeHtml(t('confirm'))}<input name="confirm" type="password" required></label>
-              <button type="submit" class="nf-btn nf-btn-primary">${state.lang === 'hu' ? 'Visszaállítás' : 'Reset'}</button>
-            </form>
-          </div>
-        </div>
+        <aside class="nf-auth-brand">
+          <div class="nf-brandline"><span class="nf-logo">NF</span><span><strong>NETFORGE</strong><small>ADMIN CONSOLE</small></span></div>
+          <h1>${hu ? 'A közösségi feed irányítópultja.' : 'The control room for your community feed.'}</h1>
+          <p>${hu ? 'Posztok jóváhagyása, jelentések kezelése és a forgalom követése egy helyen — a látogatók adatai nélkül.' : 'Approve posts, handle reports and follow traffic in one place — without collecting visitor data.'}</p>
+          <ul class="nf-auth-points">
+            <li><i>✓</i>${hu ? 'Jóváhagyás, kiemelés és moderátori jegyzet egy kattintással' : 'Approve, feature and annotate posts in one click'}</li>
+            <li><i>◎</i>${hu ? 'Időszak-összehasonlítás, top szerzők és kategóriák' : 'Period comparison, top authors and categories'}</li>
+            <li><i>⌫</i>${hu ? '30 napos kuka, IP-tiltólista és tiltott szavak' : '30-day bin, IP blocklist and banned words'}</li>
+          </ul>
+          <span class="nf-auth-status"><i></i>${hu ? 'Titkosított kapcsolat · csak neked' : 'Encrypted connection · private'}</span>
+        </aside>
+        <main class="nf-auth-main">
+          <div class="nf-auth-card">${cardHtml}</div>
+          <p class="nf-auth-foot">NETFORGE · ADMIN · ${new Date().getFullYear()}</p>
+        </main>
       </div>`;
+  }
+
+  function authLang() {
+    return `<div class="nf-auth-lang">
+      <button type="button" data-auth-lang="hu" class="${state.lang === 'hu' ? 'active' : ''}">MAGYAR</button>
+      <button type="button" data-auth-lang="en" class="${state.lang === 'en' ? 'active' : ''}">ENGLISH</button>
+    </div>`;
+  }
+
+  function wireAuthCommon() {
+    $$('[data-auth-lang]').forEach((btn) => btn.addEventListener('click', () => {
+      setLang(btn.getAttribute('data-auth-lang'));
+      if (state.user) render();
+      else if (state.needsSetup) renderSetup();
+      else renderLogin();
+    }));
+    $$('[data-eye]').forEach((btn) => btn.addEventListener('click', () => {
+      const input = btn.parentElement.querySelector('input');
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? (state.lang === 'hu' ? 'elrejt' : 'hide') : (state.lang === 'hu' ? 'mutat' : 'show');
+    }));
+  }
+
+  function fieldError(node, message) {
+    node.textContent = message;
+    node.hidden = !message;
+  }
+
+  function passwordField(name, label, autocomplete) {
+    return `<label class="nf-field"><span>${escapeHtml(label)}</span>
+      <div class="nf-input-wrap"><span class="nf-input-icon">●</span>
+        <input name="${name}" type="password" autocomplete="${autocomplete || 'current-password'}" required>
+        <button type="button" class="nf-eye" data-eye tabindex="-1">${state.lang === 'hu' ? 'mutat' : 'show'}</button>
+      </div></label>`;
+  }
+
+  function renderLogin() {
+    const hu = state.lang === 'hu';
+    authShell(`
+      <div class="nf-auth-head">
+        <span class="nf-auth-eyebrow">Sign in first</span>
+        <h1>${hu ? 'Üdv újra itt' : 'Welcome back'}</h1>
+        <p>${hu ? 'Add meg az admin fiók adatait a folytatáshoz.' : 'Enter your administrator credentials to continue.'}</p>
+      </div>
+      <form id="login-form" class="nf-auth-form" novalidate>
+        <label class="nf-field"><span>${escapeHtml(t('username'))}</span>
+          <div class="nf-input-wrap"><span class="nf-input-icon">@</span><input name="username" autocomplete="username" required placeholder="netforgeadmin"></div>
+        </label>
+        ${passwordField('password', t('password'), 'current-password')}
+        <p class="nf-form-error" id="login-error" hidden></p>
+        <button class="nf-auth-submit" type="submit">${escapeHtml(t('signIn'))}</button>
+        <button type="button" class="nf-auth-link" id="recover-link">${hu ? 'Elfelejtetted a jelszót? Visszaállítási kód' : 'Forgot your password? Use a recovery code'}</button>
+      </form>
+      <div id="recover-box" class="nf-auth-recover" hidden>
+        <button type="button" class="nf-auth-back" id="recover-back">‹ ${hu ? 'Vissza a belépéshez' : 'Back to sign in'}</button>
+        <h2>${hu ? 'Hozzáférés helyreállítása' : 'Restore access'}</h2>
+        <p>${hu ? 'A fiók létrehozásakor kapott egyszer használatos kód és egy új jelszó segítségével állíthatod vissza a belépést.' : 'Use the one-time recovery code you received when the account was created, plus a new password.'}</p>
+        <form id="recover-form" class="nf-auth-form" novalidate>
+          <label class="nf-field"><span>${escapeHtml(t('username'))}</span>
+            <div class="nf-input-wrap"><span class="nf-input-icon">@</span><input name="username" autocomplete="username" required></div>
+          </label>
+          <label class="nf-field"><span>${escapeHtml(t('recoveryCode'))}</span>
+            <div class="nf-input-wrap"><span class="nf-input-icon">⌘</span><input name="code" autocomplete="one-time-code" placeholder="XXXX-XXXX-XXXX" required></div>
+          </label>
+          ${passwordField('password', t('newPassword'), 'new-password')}
+          ${passwordField('confirm', t('confirm'), 'new-password')}
+          <p class="nf-form-error" id="recover-error" hidden></p>
+          <button class="nf-auth-submit" type="submit">${hu ? 'Új jelszó mentése' : 'Save new password'}</button>
+        </form>
+      </div>
+      ${authLang()}
+      <p class="nf-auth-note">${hu ? 'Ez a felület csak az adminisztrátor számára készült. A munkamenet 7 nap után lejár, a belépési kísérleteket pedig naplózzuk.' : 'This console is for the administrator only. Sessions expire after 7 days and sign-in attempts are logged.'}</p>`);
+
     $('#login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
+      const btn = e.target.querySelector('.nf-auth-submit');
+      const errNode = $('#login-error');
+      fieldError(errNode, '');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="nf-spinner"></span>' + escapeHtml(t('signIn'));
       try {
         await api('login', null, { username: fd.get('username'), password: fd.get('password') }, 'POST');
         await boot();
-      } catch (err) { notify(err.message, 'error'); }
+      } catch (err) {
+        fieldError(errNode, err.status === 429
+          ? (hu ? 'Túl sok hibás próbálkozás. Várj 15 percet, majd próbáld újra.' : 'Too many failed attempts. Wait 15 minutes and try again.')
+          : (err.status === 401 ? (hu ? 'Hibás felhasználónév vagy jelszó.' : 'Wrong username or password.') : err.message));
+        btn.disabled = false;
+        btn.textContent = t('signIn');
+      }
     });
-    $('#recover-link').addEventListener('click', (e) => {
-      e.preventDefault();
-      $('#recover-box').hidden = !$('#recover-box').hidden;
+    $('#recover-link').addEventListener('click', () => {
+      $('#login-form').hidden = true;
+      $('#recover-box').hidden = false;
+    });
+    $('#recover-back').addEventListener('click', () => {
+      $('#login-form').hidden = false;
+      $('#recover-box').hidden = true;
     });
     $('#recover-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
+      const btn = e.target.querySelector('.nf-auth-submit');
+      const errNode = $('#recover-error');
+      fieldError(errNode, '');
+      if (fd.get('password') !== fd.get('confirm')) {
+        fieldError(errNode, hu ? 'A két jelszó nem egyezik.' : 'The two passwords do not match.');
+        return;
+      }
+      btn.disabled = true;
+      btn.innerHTML = '<span class="nf-spinner"></span>' + (hu ? 'Mentés…' : 'Saving…');
       try {
         const data = await api('recover', null, {
           username: fd.get('username'),
@@ -390,50 +565,80 @@
           password: fd.get('password'),
           confirm: fd.get('confirm'),
         }, 'POST');
-        if (data.recoveryCode) showRecoveryCode(data.recoveryCode);
+        const code = data.recoveryCode;
         await boot();
-      } catch (err) { notify(err.message, 'error'); }
+        if (code) showRecoveryCode(code);
+      } catch (err) {
+        fieldError(errNode, err.message);
+        btn.disabled = false;
+        btn.textContent = hu ? 'Új jelszó mentése' : 'Save new password';
+      }
     });
+    wireAuthCommon();
   }
 
   function renderSetup() {
-    document.body.innerHTML = `
-      <div class="nf-auth">
-        <div class="nf-auth-card">
-          <h1>${escapeHtml(t('setupTitle'))}</h1>
-          <p class="nf-muted">${escapeHtml(t('setupHint'))}</p>
-          <form id="setup-form">
-            <label>${escapeHtml(t('username'))}<input name="username" autocomplete="username" required></label>
-            <label>${escapeHtml(t('password'))}<input name="password" type="password" autocomplete="new-password" required></label>
-            <label>${escapeHtml(t('confirm'))}<input name="confirm" type="password" autocomplete="new-password" required></label>
-            <button type="submit" class="nf-btn nf-btn-primary">${escapeHtml(t('create'))}</button>
-          </form>
-        </div>
-      </div>`;
+    const hu = state.lang === 'hu';
+    authShell(`
+      <div class="nf-auth-head">
+        <span class="nf-auth-eyebrow">${hu ? 'Első indítás' : 'First run'}</span>
+        <h1>${hu ? 'Hozd létre az admin fiókot' : 'Create the admin account'}</h1>
+        <p>${escapeHtml(t('setupHint'))}</p>
+      </div>
+      <form id="setup-form" class="nf-auth-form" novalidate>
+        <label class="nf-field"><span>${escapeHtml(t('username'))}</span>
+          <div class="nf-input-wrap"><span class="nf-input-icon">@</span><input name="username" autocomplete="username" required placeholder="netforgeadmin"></div>
+        </label>
+        ${passwordField('password', t('password'), 'new-password')}
+        ${passwordField('confirm', t('confirm'), 'new-password')}
+        <p class="nf-form-error" id="setup-error" hidden></p>
+        <button class="nf-auth-submit" type="submit">${escapeHtml(t('create'))}</button>
+      </form>
+      ${authLang()}
+      <p class="nf-auth-note">${hu ? 'A jelszó legalább 10 karakter, betűt és számot is tartalmaz. Visszafejthetetlen hash-ként tároljuk; a visszaállítási kódot egyszer fogod látni.' : 'The password is at least 10 characters and includes a letter and a number. It is stored as a one-way hash; the recovery code is shown once.'}</p>`);
     $('#setup-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
+      const btn = e.target.querySelector('.nf-auth-submit');
+      const errNode = $('#setup-error');
+      fieldError(errNode, '');
+      if (fd.get('password') !== fd.get('confirm')) {
+        fieldError(errNode, hu ? 'A két jelszó nem egyezik.' : 'The two passwords do not match.');
+        return;
+      }
+      btn.disabled = true;
+      btn.innerHTML = '<span class="nf-spinner"></span>' + (hu ? 'Létrehozás…' : 'Creating…');
       try {
         const data = await api('setup', null, {
           username: fd.get('username'),
           password: fd.get('password'),
           confirm: fd.get('confirm'),
         }, 'POST');
-        if (data.recoveryCode) showRecoveryCode(data.recoveryCode);
+        const code = data.recoveryCode;
         await boot();
-      } catch (err) { notify(err.message, 'error'); }
+        if (code) showRecoveryCode(code);
+      } catch (err) {
+        fieldError(errNode, err.message);
+        btn.disabled = false;
+        btn.textContent = t('create');
+      }
     });
+    wireAuthCommon();
   }
 
   function showRecoveryCode(code) {
+    const hu = state.lang === 'hu';
     const overlay = document.createElement('div');
-    overlay.className = 'nf-auth';
+    overlay.className = 'nf-gate';
     overlay.innerHTML = `
       <div class="nf-auth-card">
-        <h1>${escapeHtml(t('recoveryCodeTitle'))}</h1>
+        <div class="nf-auth-head">
+          <span class="nf-auth-eyebrow">${hu ? 'Egyszer látható' : 'Shown once'}</span>
+          <h2>${escapeHtml(t('recoveryCodeTitle'))}</h2>
+        </div>
         <p class="nf-recovery-code">${escapeHtml(code)}</p>
-        <p class="nf-muted">${escapeHtml(t('recoveryHint'))}</p>
-        <button class="nf-btn nf-btn-primary" id="recovery-ok">OK</button>
+        <p class="nf-muted" style="margin:0;font-size:11.5px;line-height:1.6">${escapeHtml(t('recoveryHint'))}</p>
+        <button class="nf-auth-submit" id="recovery-ok">${hu ? 'Elmentettem' : 'I saved it'}</button>
       </div>`;
     document.body.appendChild(overlay);
     $('#recovery-ok').addEventListener('click', () => overlay.remove());
@@ -490,6 +695,11 @@
       else if (state.tab === 'security') await renderSecurity(main);
       else if (state.tab === 'settings') await renderSettings(main);
     } catch (err) {
+      if (err.status === 401) {
+        state.user = null;
+        renderLogin();
+        return;
+      }
       main.innerHTML = `<p class="nf-error">${escapeHtml(err.message || t('error'))}</p>`;
     }
   }
@@ -501,12 +711,40 @@
     const authors = data.topAuthors || [];
     const categories = data.topCategories || [];
 
+    const deltaOf = (key) => {
+      const row = compare[key];
+      if (!row) return '';
+      const up = row.percent >= 0;
+      return `<span class="nf-kpi-delta ${up ? 'up' : 'down'}" title="${fmtNum(row.current)} / ${fmtNum(row.previous)}">${up ? '▲' : '▼'} ${Math.abs(row.percent)}%</span>`;
+    };
     const kpi = (label, value, key) => `
       <div class="nf-kpi">
         <span class="nf-kpi-label">${escapeHtml(label)}</span>
         <strong class="nf-kpi-value">${escapeHtml(fmtNum(value))}</strong>
-        ${compare[key] ? `<span class="nf-kpi-delta">${compare[key].percent >= 0 ? '+' : ''}${compare[key].percent}%</span>` : ''}
+        ${key ? deltaOf(key) : ''}
       </div>`;
+
+    const compareRows = [
+      ['visitors', t('visitors')],
+      ['views', t('views')],
+      ['posts', t('posts')],
+      ['comments', t('comments')],
+      ['reports', t('reports')],
+    ].filter(([key]) => compare[key]);
+    const compareCard = compareRows.length ? `
+      <section class="nf-card">
+        <h3>${escapeHtml(t('compare'))} · ${state.overviewDays} ${escapeHtml(t('days'))}</h3>
+        <div class="nf-compare">
+          ${compareRows.map(([key, label]) => {
+            const row = compare[key];
+            const up = row.percent >= 0;
+            return `<div class="nf-compare-row"><span>${escapeHtml(label)}</span>
+              <strong>${fmtNum(row.current)}</strong>
+              <span class="nf-muted">← ${fmtNum(row.previous)}</span>
+              <span class="nf-kpi-delta ${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${Math.abs(row.percent)}%</span></div>`;
+          }).join('')}
+        </div>
+      </section>` : '';
 
     const list = (title, rows, renderRow) => `
       <section class="nf-card">
@@ -532,6 +770,7 @@
         ${kpi(t('commentsPublished'), c.commentsPublished, null)}
         ${kpi(t('reportsOpen'), c.reportsOpen, null)}
       </div>
+      ${compareCard}
       <section class="nf-card">
         <h3>${escapeHtml(t('daily'))}</h3>
         <div class="nf-chart">${daily.map((d) => {
@@ -541,8 +780,8 @@
         <div class="nf-chart-labels">${daily.map((d) => `<span>${escapeHtml(String(d.date || '').slice(5))}</span>`).join('')}</div>
       </section>
       <div class="nf-grid2">
-        ${list(t('topAuthors'), authors, (a) => `<li><span>${escapeHtml(a.label)}</span><span class="nf-muted">${a.total} · ${fmtNum(a.upvotes)}▲</span></li>`)}
-        ${list(t('topCategories'), categories, (c) => `<li><span>${escapeHtml(c.label)}</span><span class="nf-muted">${c.total}</span></li>`)}
+        ${list(t('topAuthors'), authors, (a) => `<li><span>${escapeHtml(a.label)}</span><span class="nf-muted">${a.total} ${t('posts').toLowerCase()} · ${fmtNum(a.upvotes)}▲ · ${fmtNum(a.comments)}💬</span></li>`)}
+        ${list(t('topCategories'), categories, (c) => `<li><span>${escapeHtml(c.label)}</span><span class="nf-muted">${c.total} · ${fmtNum(c.upvotes)}▲ · ${fmtNum(c.comments)}💬${c.ratio == null ? '' : ' · ' + c.ratio}</span></li>`)}
       </div>
       <div class="nf-grid2">
         ${list(t('topPaths'), (data.metrics && data.metrics.topPaths) || [], (p) => `<li><span>${escapeHtml(p.path)}</span><span class="nf-muted">${fmtNum(p.views)}</span></li>`)}
@@ -563,26 +802,73 @@
     $('#days-select').addEventListener('change', (e) => { state.overviewDays = Number(e.target.value); renderTab(); });
   }
 
+  const SAVED_KEY = 'nf-saved-views';
+  function savedViews() {
+    try { return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]').filter(Boolean).slice(0, 12); } catch (_) { return []; }
+  }
+  function storeViews(list) {
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, 12))); } catch (_) { /* ignore */ }
+  }
+
+  const POST_LANGUAGES = ['hu', 'en', 'de', 'es', 'python', 'powershell', 'bash', 'javascript', 'typescript', 'html', 'css', 'json', 'markdown', 'yaml', 'sql', 'text', 'other'];
+  const POST_LICENSES = ['MIT', 'Apache-2.0', 'GPL-3.0', 'BSD-3-Clause', 'MPL-2.0', 'Unlicense', 'CC-BY-4.0', 'unspecified'];
+
   async function renderPosts(main) {
-    const data = await api('posts', { status: state.postsStatus, page: state.postsPage });
+    const params = { status: state.postsStatus, page: state.postsPage };
+    if (state.postsLanguage) params.language = state.postsLanguage;
+    if (state.postsLicense) params.license = state.postsLicense;
+    if (state.postsFlag) params.flag = state.postsFlag;
+    const data = await api('posts', params);
     const posts = data.posts || [];
+    const hu = state.lang === 'hu';
     const filters = ['pending', 'published', 'removed', 'rejected'];
     const filterLabels = { pending: 'pending', published: 'published', removed: 'trash', rejected: 'rejected' };
+    const flagOptions = [
+      ['', hu ? 'Minden poszt' : 'All posts'],
+      ['noImage', t('noImage')],
+      ['shortSummary', t('shortSummary')],
+      ['noRepo', t('noRepo')],
+    ];
+    const views = savedViews();
 
     main.innerHTML = `
       <div class="nf-toolbar">
         <div class="nf-filters">
           ${filters.map((s) => `<button class="nf-chip ${state.postsStatus === s ? 'active' : ''}" data-status="${s}">${escapeHtml(t(filterLabels[s]))}</button>`).join('')}
         </div>
+        <button class="nf-btn" id="posts-export">${escapeHtml(t('exportPosts'))}</button>
+      </div>
+      <div class="nf-toolbar">
+        <label class="nf-label">${hu ? 'Nyelv' : 'Language'}
+          <select id="posts-language"><option value="">${hu ? 'mind' : 'all'}</option>
+            ${POST_LANGUAGES.map((v) => `<option value="${v}" ${state.postsLanguage === v ? 'selected' : ''}>${v}</option>`).join('')}
+          </select></label>
+        <label class="nf-label">${hu ? 'Licenc' : 'License'}
+          <select id="posts-license"><option value="">${hu ? 'mind' : 'all'}</option>
+            ${POST_LICENSES.map((v) => `<option value="${v}" ${state.postsLicense === v ? 'selected' : ''}>${v}</option>`).join('')}
+          </select></label>
+        <label class="nf-label">${hu ? 'Minőség' : 'Quality'}
+          <select id="posts-flag">${flagOptions.map(([v, label]) => `<option value="${v}" ${state.postsFlag === v ? 'selected' : ''}>${escapeHtml(label)}</option>`).join('')}</select></label>
+        <button class="nf-btn" id="posts-clear">${hu ? 'Szűrők törlése' : 'Clear filters'}</button>
+      </div>
+      <div class="nf-toolbar">
         <input id="posts-q" placeholder="${escapeHtml(t('searchPlaceholder'))}" value="">
         <button class="nf-btn" id="posts-search">${escapeHtml(t('searchButton'))}</button>
-        <button class="nf-btn" id="posts-export">${escapeHtml(t('exportPosts'))}</button>
+        <span class="nf-toolbar-sep"></span>
+        <select id="saved-select" title="${hu ? 'Mentett nézetek' : 'Saved views'}">
+          <option value="">${hu ? 'Mentett nézetek…' : 'Saved views…'}</option>
+          ${views.map((v, i) => `<option value="${i}">${escapeHtml(v.name)}</option>`).join('')}
+        </select>
+        <button class="nf-btn" id="saved-add">＋ ${hu ? 'Nézet mentése' : 'Save view'}</button>
+        <button class="nf-btn" id="saved-del">✕</button>
+        ${data.filtered ? `<span class="nf-muted">${fmtNum(data.total)} ${hu ? 'találat' : 'matches'}</span>` : ''}
       </div>
       <div id="posts-list"></div>
       <div class="nf-pager">
         <button class="nf-btn" id="posts-prev" ${state.postsPage <= 1 ? 'disabled' : ''}>‹</button>
         <span>${state.postsPage} / ${Math.max(1, Math.ceil((data.total || 0) / 20))}</span>
         <button class="nf-btn" id="posts-next" ${state.postsPage * 20 >= (data.total || 0) ? 'disabled' : ''}>›</button>
+        ${state.postsStatus === 'removed' ? `<button class="nf-btn nf-btn-danger" id="trash-purge">${hu ? '30 napnál régebbiek törlése' : 'Purge older than 30 days'}</button>` : ''}
       </div>`;
 
     const list = $('#posts-list');
@@ -597,11 +883,26 @@
       const card = document.createElement('article');
       card.className = 'nf-post';
       card.innerHTML = `
-        <header>
-          <h3>${escapeHtml(post.title)}</h3>
-          <span class="nf-muted">${escapeHtml(post.author)} · ${fmtDate(post.createdAt)} · ${escapeHtml(post.language)}</span>
-        </header>
-        <p class="nf-excerpt">${escapeHtml(post.excerpt)}</p>
+        <div class="nf-post-grid">
+          ${post.hasImage && post.image ? `<img class="nf-thumb" src="${escapeHtml(post.image)}" alt="">` : ''}
+          <div class="nf-post-main">
+            <header>
+              <h3>${post.featured ? '★ ' : ''}${escapeHtml(post.title)}</h3>
+              <span class="nf-muted">${escapeHtml(post.author)} · ${fmtDate(post.createdAt)} · <span class="nf-badge nf-badge-${escapeHtml(post.status)}">${escapeHtml(post.status)}</span></span>
+            </header>
+            <div class="nf-metrics">
+              <span title="${t('views')}">👁 ${fmtNum(post.views)}</span>
+              <span title="${hu ? 'Letöltések' : 'Downloads'}">⤓ ${fmtNum(post.downloads)}</span>
+              <span title="${hu ? 'Szavazatok' : 'Upvotes'}">▲ ${fmtNum(post.upvotes)}</span>
+              <span title="${t('comments')}">💬 ${fmtNum(post.comments)}</span>
+              <span class="nf-metric-tag">${escapeHtml(post.language)}</span>
+              <span class="nf-metric-tag">${escapeHtml(post.license)}</span>
+              ${post.version ? `<span class="nf-metric-tag">v${escapeHtml(post.version)}</span>` : ''}
+              ${post.removedDaysLeft != null ? `<span class="nf-metric-tag warn">${post.removedDaysLeft} ${t('days')}</span>` : ''}
+            </div>
+            <p class="nf-excerpt">${escapeHtml(post.excerpt)}</p>
+          </div>
+        </div>
         ${flags.length ? `<div class="nf-flags">${flags.map((f) => `<span class="nf-flag">${escapeHtml(f)}</span>`).join('')}</div>` : ''}
         ${post.note ? `<p class="nf-note">${escapeHtml(post.note)}</p>` : ''}
         <textarea class="nf-note-input" placeholder="${escapeHtml(t('notePlaceholder'))}">${escapeHtml(post.note || '')}</textarea>
@@ -612,14 +913,17 @@
           ${post.status === 'removed' ? `<button class="nf-btn nf-btn-primary" data-op="restore">${escapeHtml(t('restore'))}</button><button class="nf-btn nf-btn-danger" data-op="purge">${escapeHtml(t('purge'))}</button>` : ''}
           <button class="nf-btn" data-op="${post.featured ? 'unfeature' : 'feature'}">${escapeHtml(post.featured ? t('unfeature') : t('feature'))}</button>
           <button class="nf-btn" data-op="note">${escapeHtml(t('saveNote'))}</button>
+          ${post.repo ? `<a class="nf-link" href="${escapeHtml(post.repo)}" target="_blank" rel="noopener noreferrer">repo ↗</a>` : ''}
           <a class="nf-link" href="${escapeHtml(post.url)}" target="_blank" rel="noopener">${escapeHtml(post.slug)}</a>
         </div>`;
       card.querySelectorAll('[data-op]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const op = btn.getAttribute('data-op');
+          if (op === 'purge' && !confirm(hu ? 'Végleges törlés. Biztos?' : 'Delete forever. Are you sure?')) return;
           const note = card.querySelector('.nf-note-input').value;
           try {
             await api('post', null, { id: post.id, op, note }, 'POST');
+            notify(hu ? 'Mentve.' : 'Saved.', 'info');
             await renderTab();
           } catch (err) { notify(err.message, 'error'); }
         });
@@ -630,7 +934,41 @@
     $$('.nf-chip', main).forEach((btn) => {
       btn.addEventListener('click', () => { state.postsStatus = btn.getAttribute('data-status'); state.postsPage = 1; renderTab(); });
     });
-    $('#posts-search').addEventListener('click', async () => {
+    const resetPage = () => { state.postsPage = 1; renderTab(); };
+    $('#posts-language').addEventListener('change', (e) => { state.postsLanguage = e.target.value; resetPage(); });
+    $('#posts-license').addEventListener('change', (e) => { state.postsLicense = e.target.value; resetPage(); });
+    $('#posts-flag').addEventListener('change', (e) => { state.postsFlag = e.target.value; resetPage(); });
+    $('#posts-clear').addEventListener('click', () => {
+      state.postsLanguage = ''; state.postsLicense = ''; state.postsFlag = ''; resetPage();
+    });
+    $('#saved-select').addEventListener('change', (e) => {
+      const view = savedViews()[Number(e.target.value)];
+      if (!view) return;
+      state.postsStatus = view.status || state.postsStatus;
+      state.postsLanguage = view.language || '';
+      state.postsLicense = view.license || '';
+      state.postsFlag = view.flag || '';
+      resetPage();
+    });
+    $('#saved-add').addEventListener('click', () => {
+      const suggested = [state.postsStatus, state.postsLanguage, state.postsLicense, state.postsFlag].filter(Boolean).join(' · ');
+      const name = (prompt(hu ? 'Nézet neve:' : 'View name:', suggested) || '').trim();
+      if (!name) return;
+      const list = savedViews();
+      list.push({ name: name.slice(0, 50), status: state.postsStatus, language: state.postsLanguage, license: state.postsLicense, flag: state.postsFlag });
+      storeViews(list);
+      notify(hu ? 'Nézet elmentve.' : 'View saved.', 'info');
+      renderTab();
+    });
+    $('#saved-del').addEventListener('click', () => {
+      const select = $('#saved-select');
+      if (select.value === '') return;
+      const list = savedViews();
+      list.splice(Number(select.value), 1);
+      storeViews(list);
+      renderTab();
+    });
+    $('#posts-search').addEventListener('click', () => {
       const q = $('#posts-q').value.trim();
       if (!q) return;
       state.searchQuery = q; state.tab = 'search'; render();
@@ -638,6 +976,15 @@
     $('#posts-prev').addEventListener('click', () => { if (state.postsPage > 1) { state.postsPage -= 1; renderTab(); } });
     $('#posts-next').addEventListener('click', () => { state.postsPage += 1; renderTab(); });
     $('#posts-export').addEventListener('click', () => { window.location.href = '/api/admin?action=export&kind=posts'; });
+    const purge = $('#trash-purge');
+    if (purge) purge.addEventListener('click', async () => {
+      if (!confirm(hu ? 'Minden 30 napnál régebbi, kukában lévő poszt véglegesen törlődik. Folytatod?' : 'Every post in the bin older than 30 days will be deleted permanently. Continue?')) return;
+      try {
+        const result = await api('trash', null, { op: 'purge-old', days: 30 }, 'POST');
+        notify((hu ? 'Törölve: ' : 'Purged: ') + result.purged, 'info');
+        await renderTab();
+      } catch (err) { notify(err.message, 'error'); }
+    });
   }
 
   async function renderComments(main) {
@@ -748,13 +1095,20 @@
   }
 
   async function renderAudit(main) {
-    const data = await api('audit', { days: state.auditDays, page: state.auditPage, q: state.auditQuery, event: state.auditEvent });
+    const params = { days: state.auditDays, page: state.auditPage, q: state.auditQuery, event: state.auditEvent };
+    if (state.auditView === 'failed') params.view = 'failed';
+    const data = await api('audit', params);
     const entries = data.entries || [];
+    const hu = state.lang === 'hu';
     main.innerHTML = `
+      <div class="nf-filters">
+        <button class="nf-chip ${state.auditView === 'actions' ? 'active' : ''}" data-audit-view="actions">${hu ? 'Műveletek' : 'Actions'}</button>
+        <button class="nf-chip ${state.auditView === 'failed' ? 'active' : ''}" data-audit-view="failed">${hu ? 'Hibás belépések' : 'Failed sign-ins'}</button>
+      </div>
       <div class="nf-toolbar">
         <label>${escapeHtml(t('days'))}<select id="audit-days">${[7, 30, 90, 365].map((d) => `<option value="${d}" ${d === state.auditDays ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
         <input id="audit-q" placeholder="${escapeHtml(t('auditQueryPlaceholder'))}" value="${escapeHtml(state.auditQuery)}">
-        <input id="audit-event" placeholder="${escapeHtml(t('auditFilter'))}" value="${escapeHtml(state.auditEvent)}">
+        ${state.auditView === 'actions' ? `<input id="audit-event" placeholder="${escapeHtml(t('auditFilter'))}" value="${escapeHtml(state.auditEvent)}">` : ''}
         <button class="nf-btn" id="audit-run">${escapeHtml(t('searchButton'))}</button>
         <button class="nf-btn" id="audit-export">${escapeHtml(t('export'))}</button>
       </div>
@@ -771,13 +1125,26 @@
       ul.className = 'nf-list';
       entries.forEach((e) => {
         const li = document.createElement('li');
-        li.innerHTML = `<span>${escapeHtml(e.action)}</span><span class="nf-muted">${escapeHtml(e.targetType || '')} ${escapeHtml(e.targetId || '')} · ${fmtDate(e.createdAt)}</span>`;
+        const ip = e.detail && e.detail.ip ? ' · ' + e.detail.ip : '';
+        li.innerHTML = `<span>${escapeHtml(e.action)}</span><span class="nf-muted">${escapeHtml(e.targetType || '')} ${escapeHtml(e.targetId || '')}${escapeHtml(ip)} · ${fmtDate(e.createdAt)}</span>`;
         ul.appendChild(li);
       });
       list.appendChild(ul);
     }
+    $$('[data-audit-view]', main).forEach((btn) => btn.addEventListener('click', () => {
+      state.auditView = btn.getAttribute('data-audit-view');
+      state.auditPage = 1;
+      renderTab();
+    }));
     $('#audit-days').addEventListener('change', (e) => { state.auditDays = Number(e.target.value); state.auditPage = 1; renderTab(); });
-    $('#audit-run').addEventListener('click', () => { state.auditQuery = $('#audit-q').value.trim(); state.auditEvent = $('#audit-event').value.trim(); state.auditPage = 1; renderTab(); });
+    $('#audit-export').addEventListener('click', () => { window.location.href = '/api/admin?action=export&kind=audit'; });
+    $('#audit-run').addEventListener('click', () => {
+      state.auditQuery = $('#audit-q').value.trim();
+      const eventInput = $('#audit-event');
+      if (eventInput) state.auditEvent = eventInput.value.trim();
+      state.auditPage = 1;
+      renderTab();
+    });
     $('#audit-prev').addEventListener('click', () => { if (state.auditPage > 1) { state.auditPage -= 1; renderTab(); } });
     $('#audit-next').addEventListener('click', () => { state.auditPage += 1; renderTab(); });
   }
@@ -864,9 +1231,31 @@
     });
   }
 
+  function fmtBytes(bytes) {
+    const value = Number(bytes || 0);
+    if (!value) return '0 B';
+    const units = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.min(units.length - 1, Math.floor(Math.log(value) / Math.log(1024)));
+    return (Math.round((value / Math.pow(1024, i)) * 10) / 10) + ' ' + units[i];
+  }
+
   async function renderSettings(main) {
     let health = null;
+    let system = null;
     try { const r = await fetch('/api/health', { cache: 'no-store' }); health = await r.json(); } catch (_) { health = null; }
+    try { system = await api('system'); } catch (_) { system = null; }
+    const hu = state.lang === 'hu';
+    const dbState = system && system.database ? system.database.state : 'unknown';
+    const rows = system ? [
+      [hu ? 'Adatbázis' : 'Database', dbState === 'ok' ? '✓ ok' : dbState + (system.database.message ? ' — ' + system.database.message : '')],
+      [hu ? 'Válaszidő' : 'Response time', system.database.latencyMs == null ? '—' : system.database.latencyMs + ' ms'],
+      [hu ? 'Posztok' : 'Posts', fmtNum(system.tables.posts)],
+      [hu ? 'Kommentek' : 'Comments', fmtNum(system.tables.comments)],
+      [hu ? 'Jelentések' : 'Reports', fmtNum(system.tables.reports)],
+      [hu ? 'Tárolt fájlok' : 'Stored files', system.storage.exists === false ? (hu ? 'a bucket nem létezik' : 'bucket missing') : fmtNum(system.storage.files) + ' · ' + fmtBytes(system.storage.bytes)],
+      [hu ? 'Bucket' : 'Bucket', system.storage.bucket || '—'],
+      [hu ? 'Állapotellenőrzés' : 'Health check', health ? String(health.status || 'ok') : '—'],
+    ] : [];
     main.innerHTML = `
       <section class="nf-card">
         <h3>${escapeHtml(t('changePassword'))}</h3>
@@ -877,11 +1266,9 @@
         </form>
       </section>
       <section class="nf-card">
-        <h3>${escapeHtml(t('system'))}</h3>
-        <ul class="nf-list">
-          <li><span>${escapeHtml(t('health'))}</span><span class="nf-muted">${health ? escapeHtml(health.status || 'ok') : '—'}</span></li>
-          <li><span>${escapeHtml(t('bucket'))}</span><span class="nf-muted">${health && health.bucket ? escapeHtml(JSON.stringify(health.bucket)) : '—'}</span></li>
-        </ul>
+        <div class="nf-card-head"><h3>${escapeHtml(t('system'))}</h3><button class="nf-btn" id="system-refresh">${hu ? 'Frissítés' : 'Refresh'}</button></div>
+        ${rows.length ? `<ul class="nf-list">${rows.map(([label, value]) => `<li><span>${escapeHtml(label)}</span><span class="nf-muted">${escapeHtml(value)}</span></li>`).join('')}</ul>` : `<p class="nf-muted">${escapeHtml(t('noData'))}</p>`}
+        ${system ? `<p class="nf-muted" style="margin:0;font-size:11px">${hu ? 'Ellenőrizve' : 'Checked'}: ${fmtDate(system.checkedAt)}</p>` : ''}
       </section>
       <section class="nf-card">
         <h3>${escapeHtml(t('export'))}</h3>
@@ -890,6 +1277,8 @@
           <button class="nf-btn" id="ex-comments">${escapeHtml(t('exportComments'))}</button>
           <button class="nf-btn" id="ex-reports">${escapeHtml(t('exportReports'))}</button>
           <button class="nf-btn" id="ex-visits">${escapeHtml(t('exportVisits'))}</button>
+          <button class="nf-btn" id="ex-daily">${hu ? 'Napi statisztika' : 'Daily stats'}</button>
+          <button class="nf-btn" id="ex-audit">${hu ? 'Napló' : 'Audit log'}</button>
         </div>
       </section>`;
     $('#password-form').addEventListener('submit', async (e) => {
@@ -898,10 +1287,13 @@
       try { await api('password', null, { current: fd.get('current'), next: fd.get('next') }, 'POST'); notify('OK', 'info'); e.target.reset(); }
       catch (err) { notify(err.message, 'error'); }
     });
+    $('#system-refresh').addEventListener('click', () => renderTab());
     $('#ex-posts').addEventListener('click', () => { window.location.href = '/api/admin?action=export&kind=posts'; });
     $('#ex-comments').addEventListener('click', () => { window.location.href = '/api/admin?action=export&kind=comments'; });
     $('#ex-reports').addEventListener('click', () => { window.location.href = '/api/admin?action=export&kind=reports'; });
     $('#ex-visits').addEventListener('click', () => { window.location.href = '/api/admin?action=export&kind=visits'; });
+    $('#ex-daily').addEventListener('click', () => { window.location.href = '/api/admin?action=export&kind=daily'; });
+    $('#ex-audit').addEventListener('click', () => { window.location.href = '/api/admin?action=export&kind=audit'; });
   }
 
   boot().catch((err) => {
