@@ -298,7 +298,12 @@
       const x = ((Number(p.lon) + 180) / 360) * W;
       const y = ((90 - Number(p.lat)) / 180) * H;
       shapes.push({ type: 'circle', cx: x, cy: y, r: 5, fill: [0.13, 0.45, 0.26], stroke: [1, 1, 1], lw: 0.9 });
-      if (p.label) shapes.push({ type: 'text', x: x + 7, y: y + 3.2, text: String(p.label), size: 9.5, fill: [0.16, 0.22, 0.18], anchor: 'start' });
+      if (p.label) {
+        const label = String(p.label);
+        // Keep the caption on the page when the point sits near the right edge.
+        const flip = x + 7 + label.length * 5.7 > W - 4;
+        shapes.push({ type: 'text', x: flip ? x - 7 : x + 7, y: Math.max(9, Math.min(H - 4, y + 3.2)), text: label, size: 9.5, fill: [0.16, 0.22, 0.18], anchor: flip ? 'end' : 'start' });
+      }
     });
     return { type: 'graphic', title: o.title || 'Location map', width: W, height: H, vx: 0, vy: 0, background: null, shapes };
   };
