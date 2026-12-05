@@ -12,6 +12,7 @@ const auth = require('../lib/auth');
 const moderation = require('../lib/moderation');
 const block = require('../lib/ipblock');
 const wordfilter = require('../lib/wordfilter');
+const scan = require('../lib/scan');
 
 const MAX_BODY = 6 * 1024 * 1024;          // Vercel caps request bodies around 4.5 MB
 const MAX_IMAGE_BYTES = 2_500_000;         // 2.5 MB before base64 encoding
@@ -312,6 +313,14 @@ async function createPost(req, res, body) {
 
   if (!(await allow(req, 'upload'))) return fail(res, 429, 'Too many posts from this connection. Try again in an hour.');
 
+  let scanResult = null;
+  if (image) {
+    scanResult = await scan.scan(image.buffer, image.name, image.mime);
+    if (scanResult.verdict === 'infected') {
+      return fail(res, 400, 'The attached image failed the virus scan (' + scanResult.detail + ') and was not posted. Scan your computer and try again.');
+    }
+  }
+
   let flagged = false;
   try {
     const result = await moderation.moderateFields({ title, body: text, nickname });
@@ -322,6 +331,9 @@ async function createPost(req, res, body) {
   let bannedWords = [];
   try { bannedWords = await wordfilter.hits([title, text, nickname, link].join(' ')); } catch (_) { bannedWords = []; }
   if (bannedWords.length) flagged = true;
+  // A file we could not scan must not be published unseen.
+  const unscanned = Boolean(image && scanResult && scanResult.configured && scanResult.verdict === 'unknown');
+  if (unscanned) flagged = true;
   const status = flagged ? 'pending' : 'published';
   const now = new Date().toISOString();
 
@@ -345,7 +357,9 @@ async function createPost(req, res, body) {
         published_at: status === 'published' ? now : null,
         moderation_note: bannedWords.length
           ? 'Banned word in the post: ' + bannedWords.join(', ').slice(0, 120)
-          : (flagged ? 'Auto-moderation flagged this post.' : null),
+          : (unscanned
+            ? 'Attachment not published yet: virus scan incomplete — ' + String(scanResult.detail || '').slice(0, 100)
+            : (flagged ? 'Auto-moderation flagged this post.' : null)),
       });
       project = rows[0];
     } catch (err) {

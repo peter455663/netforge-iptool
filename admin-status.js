@@ -61,11 +61,14 @@
       row(storageBadge[0], storageBadge[1], 'Image storage',
         storage.message || 'Not checked.',
         storage.hint || ''),
-      row('warn', 'optional', 'OpenAI moderation',
-        env.OPENAI_API_KEY ? 'OPENAI_API_KEY is set, so posts are also screened by the moderation API.' : 'No OPENAI_API_KEY: only the built-in keyword filter runs.',
-        ''),
+      row(env.OPENAI_API_KEY ? 'ok' : 'warn', env.OPENAI_API_KEY ? 'on' : 'optional', 'AI moderation',
+        env.OPENAI_API_KEY ? 'OPENAI_API_KEY is set, so every post and comment is screened by the AI moderation API before it appears.' : 'No OPENAI_API_KEY: only the built-in keyword filter and the banned-word list run.',
+        env.OPENAI_API_KEY ? '' : 'Vercel → Settings → Environment Variables: add OPENAI_API_KEY (project key from platform.openai.com), then redeploy.'),
+      row(env.VT_API_KEY ? 'ok' : 'warn', env.VT_API_KEY ? 'on' : 'optional', 'VirusTotal file scan',
+        env.VT_API_KEY ? 'VT_API_KEY is set: uploaded images are checked against VirusTotal before they are published.' : 'No VT_API_KEY: uploads only get the built-in checks (file type, EICAR test file, hidden executables).',
+        env.VT_API_KEY ? '' : 'Vercel → Settings → Environment Variables: add VT_API_KEY (free key from virustotal.com), then redeploy.'),
       row('warn', 'optional', 'Storage bucket',
-        'Bucket name: ' + (env.SUPABASE_STORAGE_BUCKET || 'netforge') + '.',
+        'Bucket name: ' + (env.SUPABASE_STORAGE_BUCKET || 'netforge') + '.' + (env.VT_API_KEY ? '' : ' VirusTotal scanning is off until VT_API_KEY is set.'),
         'Create it in Supabase → Storage if image uploads fail.'),
     ];
 
