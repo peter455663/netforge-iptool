@@ -358,7 +358,7 @@
   };
   const t = (key) => (T[state.lang] && T[state.lang][key]) || key;
 
-  function api(action, params, body, method) {
+  function api(action, params, body, method, retried) {
     const url = new URL('/api/admin', window.location.origin);
     if (action) url.searchParams.set('action', action);
     Object.keys(params || {}).forEach((k) => url.searchParams.set(k, params[k]));
@@ -370,6 +370,17 @@
     }
     return fetch(url.toString(), opts).then(async (r) => {
       const data = await r.json().catch(() => ({}));
+      /* A second tab signing in rotates the session, so the token kept in memory
+         can be stale. Fetch the current one once and retry instead of failing. */
+      if (r.status === 403 && !retried && /csrf/i.test(String(data.error || ''))) {
+        try {
+          const fresh = await fetch('/api/admin?action=session', { credentials: 'same-origin', cache: 'no-store' }).then((x) => x.json());
+          if (fresh && fresh.csrf && fresh.csrf !== state.csrf) {
+            state.csrf = fresh.csrf;
+            return api(action, params, body, method, true);
+          }
+        } catch (_) { /* report the original error below */ }
+      }
       if (!r.ok) throw Object.assign(new Error(data.error || r.statusText), { status: r.status, data });
       if (data.csrf) state.csrf = data.csrf;
       return data;
@@ -502,13 +513,13 @@
       <div id="recover-box" class="nf-auth-recover" hidden>
         <button type="button" class="nf-auth-back" id="recover-back">‹ ${hu ? 'Vissza a belépéshez' : 'Back to sign in'}</button>
         <h2>${hu ? 'Hozzáférés helyreállítása' : 'Restore access'}</h2>
-        <p>${hu ? 'A fiók létrehozásakor kapott egyszer használatos kód és egy új jelszó segítségével állíthatod vissza a belépést.' : 'Use the one-time recovery code you received when the account was created, plus a new password.'}</p>
+        <p>${hu ? 'Csak a fiók létrehozásakor kapott egyszer használatos kódra és egy új jelszóra van szükség. A felhasználónevet nem kell megjegyezned.' : 'Only the one-time recovery code you received when the account was created and a new password are needed. You do not have to remember the username.'}</p>
         <form id="recover-form" class="nf-auth-form" novalidate>
-          <label class="nf-field"><span>${escapeHtml(t('username'))}</span>
-            <div class="nf-input-wrap"><span class="nf-input-icon">@</span><input name="username" autocomplete="username" required></div>
-          </label>
           <label class="nf-field"><span>${escapeHtml(t('recoveryCode'))}</span>
             <div class="nf-input-wrap"><span class="nf-input-icon">⌘</span><input name="code" autocomplete="one-time-code" placeholder="XXXX-XXXX-XXXX" required></div>
+          </label>
+          <label class="nf-field"><span>${escapeHtml(t('username'))} · ${hu ? 'nem kötelező' : 'optional'}</span>
+            <div class="nf-input-wrap"><span class="nf-input-icon">@</span><input name="username" autocomplete="username" placeholder="${hu ? 'ha emlékszel rá' : 'if you remember it'}"></div>
           </label>
           ${passwordField('password', t('newPassword'), 'new-password')}
           ${passwordField('confirm', t('confirm'), 'new-password')}
@@ -531,9 +542,20 @@
         await api('login', null, { username: fd.get('username'), password: fd.get('password') }, 'POST');
         await boot();
       } catch (err) {
-        fieldError(errNode, err.status === 429
-          ? (hu ? 'Túl sok hibás próbálkozás. Várj 15 percet, majd próbáld újra.' : 'Too many failed attempts. Wait 15 minutes and try again.')
-          : (err.status === 401 ? (hu ? 'Hibás felhasználónév vagy jelszó.' : 'Wrong username or password.') : err.message));
+        const reason = (err.data && err.data.reason) || '';
+        let message;
+        if (err.status === 429) {
+          message = hu ? 'Túl sok hibás próbálkozás. Várj 15 percet, majd próbáld újra.' : 'Too many failed attempts. Wait 15 minutes and try again.';
+        } else if (err.status === 401 && reason === 'unknown-user') {
+          message = hu ? 'Ezen az oldalon nincs ilyen felhasználónév. Ellenőrizd a fiók nevét.' : 'No administrator account uses this username.';
+        } else if (err.status === 401 && reason === 'bad-password') {
+          message = hu ? 'A felhasználónév jó, de a jelszó nem. Ha elfelejtetted, állítsd vissza a kóddal.' : 'The username is right but the password is wrong. You can reset it with a recovery code.';
+        } else if (err.status === 401) {
+          message = hu ? 'Hibás felhasználónév vagy jelszó.' : 'Wrong username or password.';
+        } else {
+          message = err.message;
+        }
+        fieldError(errNode, message);
         btn.disabled = false;
         btn.textContent = t('signIn');
       }
@@ -569,7 +591,10 @@
         await boot();
         if (code) showRecoveryCode(code);
       } catch (err) {
-        fieldError(errNode, err.message);
+        const message = err.status === 401
+          ? (hu ? 'Ez a visszaállítási kód nem érvényes, vagy már felhasználtad. Kérj újat a biztonsági panelen.' : 'This recovery code is not valid, or it was already used. Issue a new one under Security.')
+          : err.message;
+        fieldError(errNode, message);
         btn.disabled = false;
         btn.textContent = hu ? 'Új jelszó mentése' : 'Save new password';
       }
@@ -1211,9 +1236,14 @@
       });
     });
     $('#words-save').addEventListener('click', async () => {
+      const hu = state.lang === 'hu';
       const words = $('#words-input').value.split(/[\n,]+/).map((w) => w.trim()).filter(Boolean);
-      try { await api('words', null, { words }, 'POST'); notify('OK', 'info'); }
-      catch (err) { notify(err.message, 'error'); }
+      try {
+        const saved = await api('words', null, { words }, 'POST');
+        const count = Array.isArray(saved.words) ? saved.words.length : words.length;
+        notify(hu ? 'Mentve: ' + count + ' tiltott szó.' : 'Saved: ' + count + ' banned words.', 'info');
+        await renderTab();
+      } catch (err) { notify(err.message, 'error'); }
     });
     $('#revoke-others').addEventListener('click', async () => {
       try { await api('sessions', null, { op: 'revoke-others' }, 'POST'); notify('OK', 'info'); await renderTab(); }
@@ -1264,6 +1294,7 @@
           <input name="next" type="password" placeholder="${escapeHtml(t('newPassword'))}" required>
           <button class="nf-btn nf-btn-primary" type="submit">${escapeHtml(t('changePassword'))}</button>
         </form>
+        <p class="nf-muted" style="margin:10px 0 0;font-size:11px">${hu ? 'Legalább 10 karakter, betűvel és számmal.' : 'At least 10 characters, with a letter and a number.'}</p>
       </section>
       <section class="nf-card">
         <div class="nf-card-head"><h3>${escapeHtml(t('system'))}</h3><button class="nf-btn" id="system-refresh">${hu ? 'Frissítés' : 'Refresh'}</button></div>
@@ -1284,8 +1315,18 @@
     $('#password-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
-      try { await api('password', null, { current: fd.get('current'), next: fd.get('next') }, 'POST'); notify('OK', 'info'); e.target.reset(); }
-      catch (err) { notify(err.message, 'error'); }
+      const hu = state.lang === 'hu';
+      try {
+        await api('password', null, { current: fd.get('current'), next: fd.get('next') }, 'POST');
+        e.target.reset();
+        notify(hu ? 'Jelszó módosítva.' : 'Password changed.', 'info');
+      } catch (err) {
+        notify(err.status === 401
+          ? (hu ? 'A jelenlegi jelszó nem megfelelő.' : 'The current password is wrong.')
+          : err.status === 400
+            ? (hu ? 'Az új jelszó legalább 10 karakter, és tartalmazzon betűt és számot.' : 'The new password must be at least 10 characters and contain a letter and a number.')
+            : err.message, 'error');
+      }
     });
     $('#system-refresh').addEventListener('click', () => renderTab());
     $('#ex-posts').addEventListener('click', () => { window.location.href = '/api/admin?action=export&kind=posts'; });
