@@ -98,12 +98,13 @@ async function defaultCategoryId() {
   return cachedCategoryId;
 }
 
-/* One account per device and per network address. The browser keeps a random
-   device id in an HttpOnly cookie and the server stores only its SHA-256; the
-   IP address is likewise kept only as a salted hash. The device cookie alone
-   let a private window start over with a new identity, so an address that has
-   already claimed a nickname cannot claim a second one. A browser that refuses
-   the cookie is bound by the address instead. */
+/* One account per device, and a small cap per network address. The browser
+   keeps a random device id in an HttpOnly cookie and the server stores only its
+   SHA-256; the IP address is likewise kept only as a salted hash. The device
+   cookie alone let a private window start over with a new identity, so one
+   address can claim at most MAX_ACCOUNTS_PER_IP nicknames. The cap is a few
+   rather than one because homes, offices and mobile carriers share addresses.
+   A browser that refuses the cookie is bound by the address instead. */
 
 const DEVICE_COOKIE = 'nf_device';
 const DEVICE_ID = /^[A-Za-z0-9_-]{16,64}$/;
@@ -141,6 +142,7 @@ async function deviceAccount(deviceId) {
 }
 
 const IP_ACCOUNT_PREFIX = 'ipacct:';
+const MAX_ACCOUNTS_PER_IP = 3;
 
 /** Private, loopback and link-local addresses are not identities. */
 function usableIp(ip) {
@@ -154,65 +156,96 @@ function usableIp(ip) {
   return value;
 }
 
-async function ipAccount(req) {
+/**
+ * Nicknames already claimed from this address, oldest first. One row per
+ * (address, nickname), so two requests cannot overwrite each other's name.
+ * The key prefix also matches the single-account row the first version wrote.
+ */
+async function ipAccounts(req) {
   const ip = usableIp(auth.clientIp(req));
-  if (!ip) return { key: '', nickname: '' };
-  const key = IP_ACCOUNT_PREFIX + auth.pseudonym('ipacct', ip, false);
-  const { rows } = await db.select('platform_settings', { select: 'value', where: { key }, limit: 1 });
-  const value = rows[0] && rows[0].value ? rows[0].value : null;
-  return { key, nickname: value ? String(value.nickname || '') : '' };
+  if (!ip) return { prefix: '', nicknames: [] };
+  const prefix = IP_ACCOUNT_PREFIX + auth.pseudonym('ipacct', ip, false);
+  const { rows } = await db.select('platform_settings', {
+    select: 'key,value',
+    where: { key: { op: 'like', value: prefix + '%' } },
+    limit: MAX_ACCOUNTS_PER_IP + 5,
+  });
+  const found = rows
+    .map((row) => ({
+      nickname: row.value ? String(row.value.nickname || '') : '',
+      createdAt: row.value && row.value.createdAt ? String(row.value.createdAt) : '',
+    }))
+    .filter((entry) => entry.nickname)
+    .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
+  return { prefix, nicknames: found.map((entry) => entry.nickname) };
 }
 
 async function claimIp(req, nickname) {
-  const found = await ipAccount(req);
-  if (!found.key) return { ok: true, registeredAs: nickname, unbound: true };
-  if (found.nickname) {
-    return { ok: found.nickname.toLowerCase() === nickname.toLowerCase(), registeredAs: found.nickname };
+  const found = await ipAccounts(req);
+  if (!found.prefix) return { ok: true, registeredAs: nickname, unbound: true };
+  const lower = nickname.toLowerCase();
+  const has = (list) => list.some((name) => name.toLowerCase() === lower);
+  if (has(found.nicknames)) return { ok: true, registeredAs: nickname };
+  if (found.nicknames.length >= MAX_ACCOUNTS_PER_IP) {
+    return { ok: false, full: true, names: found.nicknames.slice(0, MAX_ACCOUNTS_PER_IP) };
   }
+
+  const key = found.prefix + ':' + auth.sha256(lower).slice(0, 16);
   try {
     await db.insert('platform_settings', {
-      key: found.key,
+      key,
       value: { nickname, createdAt: new Date().toISOString() },
     });
-    return { ok: true, registeredAs: nickname };
   } catch (err) {
     if (!(err && err.status === 409)) throw err;
-    const again = await ipAccount(req);
-    return {
-      ok: !again.nickname || again.nickname.toLowerCase() === nickname.toLowerCase(),
-      registeredAs: again.nickname,
-    };
   }
+
+  // Two requests racing for the last slot must not both win.
+  const after = await ipAccounts(req);
+  const keep = after.nicknames.slice(0, MAX_ACCOUNTS_PER_IP);
+  if (!has(keep)) {
+    await db.remove('platform_settings', { key }).catch(() => {});
+    return { ok: false, full: true, names: keep };
+  }
+  return { ok: true, registeredAs: nickname };
 }
 
 /**
- * Binds the nickname to this browser and this network address, refusing a new
- * identity when either already belongs to somebody else.
+ * Binds the nickname to this browser and this network address. A device keeps
+ * exactly one nickname; an address may hold up to MAX_ACCOUNTS_PER_IP.
  */
 async function bindIdentity(req, res, nickname, verb) {
   const deviceId = issueDeviceId(req, res);
   const device = await deviceAccount(deviceId);
-  const ip = await ipAccount(req);
-  const same = (name) => Boolean(name) && name.toLowerCase() === nickname.toLowerCase();
-  const suffix = ' ' + (verb || 'Post') + ' with that nickname — one account per device and network.';
+  const ip = await ipAccounts(req);
+  const verbText = verb || 'Post';
+  const suffix = ' ' + verbText + ' with one of those nicknames.';
 
-  if (device.nickname && !same(device.nickname)) {
-    return { ok: false, message: 'This device is already registered as "' + device.nickname + '".' + suffix };
+  if (device.nickname && device.nickname.toLowerCase() !== nickname.toLowerCase()) {
+    return { ok: false, message: 'This device is already registered as "' + device.nickname + '". ' + verbText + ' with that nickname — one account per device.' };
   }
-  if (ip.nickname && !same(ip.nickname)) {
-    return { ok: false, message: 'Someone on this network is already registered as "' + ip.nickname + '".' + suffix };
+  if (ip.nicknames.length >= MAX_ACCOUNTS_PER_IP
+      && !ip.nicknames.some((name) => name.toLowerCase() === nickname.toLowerCase())) {
+    return {
+      ok: false,
+      message: 'This network already has ' + MAX_ACCOUNTS_PER_IP + ' accounts (' +
+        ip.nicknames.slice(0, MAX_ACCOUNTS_PER_IP).map((name) => '"' + name + '"').join(', ') +
+        ').' + suffix,
+    };
   }
   if (!device.nickname) {
     const claim = await claimDevice(deviceId, nickname);
     if (!claim.ok) {
-      return { ok: false, message: 'This device is already registered as "' + claim.registeredAs + '".' + suffix };
+      return { ok: false, message: 'This device is already registered as "' + claim.registeredAs + '". ' + verbText + ' with that nickname — one account per device.' };
     }
   }
-  if (!ip.nickname) {
-    const claim = await claimIp(req, nickname);
-    if (!claim.ok) {
-      return { ok: false, message: 'Someone on this network is already registered as "' + claim.registeredAs + '".' + suffix };
-    }
+  const claim = await claimIp(req, nickname);
+  if (!claim.ok) {
+    const names = (claim.names || []).map((name) => '"' + name + '"').join(', ');
+    return {
+      ok: false,
+      message: 'This network already has ' + MAX_ACCOUNTS_PER_IP + ' accounts (' + names + ').' + suffix,
+    };
   }
   return { ok: true };
 }
