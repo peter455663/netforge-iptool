@@ -69,7 +69,7 @@ function noticePage(entry) {
   const until = entry.expiresAt ? stamp(entry.expiresAt) : '';
   const reason = entry.label ? String(entry.label).slice(0, 80) : '';
   return `<!doctype html>
-<html lang="hu">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -85,24 +85,18 @@ function noticePage(entry) {
   .box{margin-top:20px;padding:14px 16px;border:1px solid #e5e5e5;border-radius:10px}
   .label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#777;margin-bottom:4px}
   strong{font-weight:600}
-  hr{border:0;border-top:1px solid #eee;margin:20px 0}
-  .en{color:#666}
 </style>
 </head>
 <body>
 <main>
-  <h1>Hozzáférés lezárva</h1>
-  <p>Ezt a hálózati címet az oldal adminisztrátora kitiltotta, ezért a NETFORGE funkciói nem érhetők el.</p>
+  <h1>Access closed</h1>
+  <p>This network address has been blocked by the administrator, so the NETFORGE tools are not available.</p>
 
   <div class="box">
-    <div class="label">Kitiltás vége</div>
-    <p><strong>${until ? escapeHtml(until) : 'Végleges (permanens)'}</strong></p>
-    ${reason ? `<p class="muted">Ok: ${escapeHtml(reason)}</p>` : ''}
+    <div class="label">${until ? 'Blocked until' : 'Block'}</div>
+    <p><strong>${until ? escapeHtml(until) : 'Permanently blocked'}</strong></p>
+    ${reason ? `<p class="muted">Reason: ${escapeHtml(reason)}</p>` : ''}
   </div>
-
-  <hr>
-  <p class="en"><strong>Access closed.</strong> This network address has been blocked by the administrator.</p>
-  <p class="en">${until ? 'Blocked until ' + escapeHtml(until) + '.' : 'Blocked permanently.'}${reason ? ' Reason: ' + escapeHtml(reason) + '.' : ''}</p>
 </main>
 </body>
 </html>`;
