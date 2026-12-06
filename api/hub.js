@@ -60,6 +60,7 @@ function cardOf(row) {
     title: row.title,
     excerpt: body.length > 260 ? body.slice(0, 260).trim() + '…' : body,
     author: row.author_nickname,
+    featured: Boolean(row.featured),
     upvotes: Number(row.upvotes || 0),
     comments: Number(row.comments || 0),
     createdAt: row.published_at || row.created_at,
@@ -254,9 +255,10 @@ async function handleGet(req, res) {
   const sortParam = String(params.get('sort') || 'newest');
   const sort = SORT_ORDER[sortParam] ? sortParam : 'newest';
   const query = {
-    select: 'id,slug,title,description,author_nickname,repo_url,thumbnail_path,upvotes,comments,created_at,published_at',
+    select: 'id,slug,title,description,author_nickname,repo_url,thumbnail_path,featured,upvotes,comments,created_at,published_at',
     where: { status: 'published' },
-    order: SORT_ORDER[sort],
+    /* pinned (featured) posts always come first, then the chosen sort */
+    order: 'featured.desc.nullslast,' + SORT_ORDER[sort],
     limit: p.limit,
     offset: p.offset,
   };

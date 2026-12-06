@@ -85,6 +85,36 @@
 }
 .post:hover { border-color: #496954; background: var(--panel2); }
 
+/* pinned / featured post: framed, glowing and always on top of the feed */
+.post-featured {
+  border-color: #4f8a63;
+  background: linear-gradient(180deg, #17271e, var(--panel));
+  box-shadow: inset 3px 0 0 var(--green), 0 0 0 1px #7ce0ad26, 0 14px 34px #0004;
+}
+.post-featured:hover {
+  border-color: var(--green);
+  background: linear-gradient(180deg, #1b2e23, var(--panel2));
+}
+.post-featured .post-title { color: var(--green); }
+.post-badge {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  background: var(--green);
+  color: #0b1510;
+  font: 9px 'DM Mono', monospace;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  box-shadow: 0 0 12px #7ce0ad55;
+}
+.post-featured-full {
+  border: 1px solid #4f8a63;
+  box-shadow: inset 3px 0 0 var(--green), 0 0 0 1px #7ce0ad26, 0 14px 34px #0004;
+}
+body.light .post-featured { background: linear-gradient(180deg, #eaf6ee, var(--panel)); }
+body.light .post-featured:hover { background: linear-gradient(180deg, #e2f2e8, var(--panel2)); }
+
 .post-vote { flex: none; }
 .vote-btn {
   display: grid;

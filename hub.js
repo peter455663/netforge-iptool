@@ -92,11 +92,12 @@
 
   function cardHtml(p) {
     return `
-      <article class="post" data-slug="${esc(p.slug)}">
+      <article class="post${p.featured ? ' post-featured' : ''}" data-slug="${esc(p.slug)}">
         <div class="post-vote">
           <button class="vote-btn" data-vote="${esc(p.slug)}" title="Upvote">▲<span>${Number(p.upvotes) || 0}</span></button>
         </div>
         <div class="post-main">
+          ${p.featured ? '<div class="post-badge">★ Pinned</div>' : ''}
           <a class="post-title" href="#post/${esc(p.slug)}">${esc(p.title)}</a>
           <div class="post-meta">by ${esc(p.author)} · ${esc(timeAgo(p.createdAt))}</div>
           ${p.excerpt ? `<p class="post-excerpt">${esc(p.excerpt)}</p>` : ''}
@@ -258,7 +259,8 @@
       app.innerHTML = `
         <section class="hub post-page">
           <a class="btn" href="#hub">← Back to the feed</a>
-          <article class="post-full">
+          <article class="post-full${p.featured ? ' post-featured-full' : ''}">
+            ${p.featured ? '<div class="post-badge">★ Pinned</div>' : ''}
             <h1>${esc(p.title)}</h1>
             <div class="post-meta">by ${esc(p.author)} · ${esc(timeAgo(p.createdAt))}</div>
             ${p.body ? `<div class="post-body">${esc(p.body)}</div>` : ''}
