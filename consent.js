@@ -44,7 +44,7 @@
       privacyPoints: [
         'Your choice is kept in one first-party cookie (nf_consent) for a year. It is the only cookie stored about your visit.',
         'Measurement runs only after you accept: an anonymous page view, the device type and the country. We never store your IP address, tracking cookies or advertising ids.',
-        'If you post or comment in the community, a server-side HttpOnly device id cookie protects your nickname; the nickname and text you submit are public.',
+        'If you post or comment in the community, a server-side HttpOnly device id cookie and a salted hash of your network address keep one nickname per visitor; the nickname and text you submit are public.',
         'Only the administrator sees the aggregate numbers, and raw events are purged after about 400 days.',
         'Favorites, history and monitors stay in your browser only.',
         'You can change your choice at any time by clearing cookies; we will ask again.',

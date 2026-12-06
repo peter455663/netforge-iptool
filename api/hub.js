@@ -98,11 +98,12 @@ async function defaultCategoryId() {
   return cachedCategoryId;
 }
 
-/* One account per device. The browser keeps a random device id in an HttpOnly
-   cookie and the server stores only its SHA-256, so no IP address, user agent or
-   raw identifier is kept. Because the key is the browser and not the network, a
-   shared office/home/carrier NAT does not merge different people into one
-   account. A browser that refuses the cookie is simply not bound. */
+/* One account per device and per network address. The browser keeps a random
+   device id in an HttpOnly cookie and the server stores only its SHA-256; the
+   IP address is likewise kept only as a salted hash. The device cookie alone
+   let a private window start over with a new identity, so an address that has
+   already claimed a nickname cannot claim a second one. A browser that refuses
+   the cookie is bound by the address instead. */
 
 const DEVICE_COOKIE = 'nf_device';
 const DEVICE_ID = /^[A-Za-z0-9_-]{16,64}$/;
@@ -137,6 +138,83 @@ async function deviceAccount(deviceId) {
   const { rows } = await db.select('platform_settings', { select: 'key,value', where: { key }, limit: 1 });
   const value = rows[0] && rows[0].value ? rows[0].value : null;
   return { key, nickname: value ? String(value.nickname || '') : '' };
+}
+
+const IP_ACCOUNT_PREFIX = 'ipacct:';
+
+/** Private, loopback and link-local addresses are not identities. */
+function usableIp(ip) {
+  const value = String(ip || '').trim();
+  if (!value || value === 'unknown' || value.length > 64) return '';
+  if (value === '::1' || value === '::' || value === '0.0.0.0') return '';
+  if (/^(127\.|10\.|192\.168\.|169\.254\.)/.test(value)) return '';
+  if (/^172\.(1[6-9]|2\d|3[01])\./.test(value)) return '';
+  if (/^::ffff:(127\.|10\.|192\.168\.)/i.test(value)) return '';
+  if (/^(f[cd]|fe80)/i.test(value)) return '';
+  return value;
+}
+
+async function ipAccount(req) {
+  const ip = usableIp(auth.clientIp(req));
+  if (!ip) return { key: '', nickname: '' };
+  const key = IP_ACCOUNT_PREFIX + auth.pseudonym('ipacct', ip, false);
+  const { rows } = await db.select('platform_settings', { select: 'value', where: { key }, limit: 1 });
+  const value = rows[0] && rows[0].value ? rows[0].value : null;
+  return { key, nickname: value ? String(value.nickname || '') : '' };
+}
+
+async function claimIp(req, nickname) {
+  const found = await ipAccount(req);
+  if (!found.key) return { ok: true, registeredAs: nickname, unbound: true };
+  if (found.nickname) {
+    return { ok: found.nickname.toLowerCase() === nickname.toLowerCase(), registeredAs: found.nickname };
+  }
+  try {
+    await db.insert('platform_settings', {
+      key: found.key,
+      value: { nickname, createdAt: new Date().toISOString() },
+    });
+    return { ok: true, registeredAs: nickname };
+  } catch (err) {
+    if (!(err && err.status === 409)) throw err;
+    const again = await ipAccount(req);
+    return {
+      ok: !again.nickname || again.nickname.toLowerCase() === nickname.toLowerCase(),
+      registeredAs: again.nickname,
+    };
+  }
+}
+
+/**
+ * Binds the nickname to this browser and this network address, refusing a new
+ * identity when either already belongs to somebody else.
+ */
+async function bindIdentity(req, res, nickname, verb) {
+  const deviceId = issueDeviceId(req, res);
+  const device = await deviceAccount(deviceId);
+  const ip = await ipAccount(req);
+  const same = (name) => Boolean(name) && name.toLowerCase() === nickname.toLowerCase();
+  const suffix = ' ' + (verb || 'Post') + ' with that nickname — one account per device and network.';
+
+  if (device.nickname && !same(device.nickname)) {
+    return { ok: false, message: 'This device is already registered as "' + device.nickname + '".' + suffix };
+  }
+  if (ip.nickname && !same(ip.nickname)) {
+    return { ok: false, message: 'Someone on this network is already registered as "' + ip.nickname + '".' + suffix };
+  }
+  if (!device.nickname) {
+    const claim = await claimDevice(deviceId, nickname);
+    if (!claim.ok) {
+      return { ok: false, message: 'This device is already registered as "' + claim.registeredAs + '".' + suffix };
+    }
+  }
+  if (!ip.nickname) {
+    const claim = await claimIp(req, nickname);
+    if (!claim.ok) {
+      return { ok: false, message: 'Someone on this network is already registered as "' + claim.registeredAs + '".' + suffix };
+    }
+  }
+  return { ok: true };
 }
 
 async function claimDevice(deviceId, nickname) {
@@ -292,10 +370,8 @@ async function createPost(req, res, body) {
   const link = body.link ? cleanLink(body.link) : null;
   if (body.link && !link) return fail(res, 400, 'The link must be a valid https URL.');
 
-  const claim = await claimDevice(issueDeviceId(req, res), nickname);
-  if (!claim.ok) {
-    return fail(res, 409, 'This device is already registered as "' + claim.registeredAs + '". Post with that nickname — one account per device.');
-  }
+  const claim = await bindIdentity(req, res, nickname, 'Post');
+  if (!claim.ok) return fail(res, 409, claim.message);
 
   let image = null;
   if (body.image && body.image.data) {
@@ -418,12 +494,10 @@ async function createComment(req, res, body) {
 
   const nickname = core.cleanNickname(body.nickname);
   if (!nickname) return fail(res, 400, 'Choose a display nickname of 2-40 characters (letters, numbers, spaces, . _ -).');
-  const device = await deviceAccount(readDeviceId(req));
-  if (device.nickname && device.nickname.toLowerCase() !== nickname.toLowerCase()) {
-    return fail(res, 409, 'This device is already registered as "' + device.nickname + '". Comment with that nickname.');
-  }
   const text = core.cleanText(body.body, 2000);
   if (text.length < 2) return fail(res, 400, 'Write at least 2 characters.');
+  const claim = await bindIdentity(req, res, nickname, 'Comment');
+  if (!claim.ok) return fail(res, 409, claim.message);
   if (!(await allow(req, 'comment'))) return fail(res, 429, 'Too many comments from this connection. Try again later.');
 
   let flagged = false;
