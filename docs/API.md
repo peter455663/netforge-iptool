@@ -141,6 +141,28 @@ Without `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` the endpoint retur
 
 ---
 
+## Community access guard (VPN / Tor)
+
+The community section is the only part of the site closed to anonymising networks. Every other tool keeps working for the same visitor.
+
+| Item | Value |
+| --- | --- |
+| Tor detection | [Tor Project bulk exit list](https://check.torproject.org/torbulkexitlist), refreshed at most every 3 hours and stored in `platform_settings` (`tor:exits`) so cold starts do not refetch it |
+| VPN / proxy detection | [ip-api.com](http://ip-api.com) free endpoint, `fields=proxy,hosting` — free tier, no API key, 45 lookups/minute from one server |
+| Caching | one provider lookup per address per 24 hours (`platform_settings` `iprep:<hash>`), 10 minutes in memory; the exit list is 10 minutes in memory |
+| Provider failure | fails open: an unavailable or rate-limited provider never marks a visitor as a VPN user |
+| Quota guard | at most 30 provider lookups per minute per instance, then the verdict is treated as unknown |
+| Stored data | only salted SHA-256 hashes (`HUB_RATE_SECRET` salt) of the address plus the verdict. Full addresses are never stored |
+| Response | `403` with `{ok:false, restricted:true, kind:"tor"\|"vpn"\|"proxy"}` for JSON clients, and the white `403 Access Restricted` page for `Accept: text/html` |
+| Protected | `/api/hub` in every mode: feed, post detail, images, post, comment, vote — checked before the body is read |
+| Admin view | `GET /api/admin?action=security` returns `community` with the VPN / Tor / proxy detection counters, blocked attempts and the live state of both sources |
+
+No environment variable is required. `HUB_RATE_SECRET` is optional but recommended: it salts the rate-limit and reputation hashes.
+
+The ip-api free endpoint is HTTP-only and shared across all visitors of the deployment; the 45/minute limit is why verdicts are cached per address and why a burst of unknown addresses is answered as *unknown* instead of being blocked. If higher volume is expected, a paid ip-api or IPQualityScore plan can be plugged into `lib/community-guard.js`; that needs an API key, documented here, and is not configured by default.
+
+---
+
 ## Security notes
 
 - Outbound URLs are resolved once and the connection pinned to that address; redirects are re-validated per hop.
