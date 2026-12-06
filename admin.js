@@ -228,6 +228,13 @@
       blockDays: 'Lejárat napokban (0 = végleges)',
       blockedList: 'Blokkolt címek',
       unblock: 'Feloldás',
+      communitySecurity: 'Közösség biztonsága',
+      communitySecurityHint: 'A Community szakasz zárva van VPN- és Tor-forgalom előtt; az oldal többi eszköze mindenki számára elérhető.',
+      vpnDetections: 'VPN észlelések',
+      torDetections: 'Tor észlelések',
+      proxyDetections: 'Proxy észlelések',
+      blockedAttempts: 'Megakadályozott Community-hozzáférések',
+      detectionStatus: 'Észlelési szolgáltatás állapota',
       bannedWords: 'Tiltott szavak',
       bannedWordsHint: 'Soronként vagy vesszővel. Egy poszt vagy komment, amely tartalmazza őket, automatikusan a jóváhagyásra váró listára kerül.',
       saveWords: 'Mentés',
@@ -327,6 +334,13 @@
       blockDays: 'Expires in days (0 = permanent)',
       blockedList: 'Blocked addresses',
       unblock: 'Unblock',
+      communitySecurity: 'Community security',
+      communitySecurityHint: 'The community section is closed to VPN and Tor traffic; every other tool on the site stays available.',
+      vpnDetections: 'VPN detections',
+      torDetections: 'Tor detections',
+      proxyDetections: 'Proxy detections',
+      blockedAttempts: 'Blocked community attempts',
+      detectionStatus: 'Detection service status',
       bannedWords: 'Banned words',
       bannedWordsHint: 'One per line or comma-separated. A post or comment containing any of them goes to the review queue instead of being published.',
       saveWords: 'Save',
@@ -1194,6 +1208,23 @@
         <ul class="nf-list" id="blocked-list">
           ${(data.blocked || []).map((b) => `<li><span class="nf-mono">${escapeHtml(b.hash)}…</span> <span class="nf-muted">${escapeHtml(b.label || '')}${b.expiresAt ? ' · ' + fmtDate(b.expiresAt) : ' · permanent'}</span> <button class="nf-btn nf-btn-danger" data-hash="${escapeHtml(b.full)}">${escapeHtml(t('unblock'))}</button></li>`).join('') || '<li class="nf-muted">' + escapeHtml(t('noData')) + '</li>'}
         </ul>
+      </section>
+      <section class="nf-card">
+        <h3>${escapeHtml(t('communitySecurity'))}</h3>
+        <p class="nf-muted">${escapeHtml(t('communitySecurityHint'))}</p>
+        ${(() => {
+          const c = data.community || {};
+          const p = c.provider || {};
+          const tor = p.tor || {};
+          const ipapi = p.ipapi || {};
+          return `<ul class="nf-list">
+            <li>${escapeHtml(t('vpnDetections'))}: <b>${fmtNum(c.vpn || 0)}</b></li>
+            <li>${escapeHtml(t('torDetections'))}: <b>${fmtNum(c.tor || 0)}</b></li>
+            <li>${escapeHtml(t('proxyDetections'))}: <b>${fmtNum(c.proxy || 0)}</b></li>
+            <li>${escapeHtml(t('blockedAttempts'))}: <b>${fmtNum(c.blocked || 0)}</b>${c.lastAt ? ' <span class="nf-muted">· ' + fmtDate(c.lastAt) + (c.lastKind ? ' · ' + escapeHtml(c.lastKind) : '') + '</span>' : ''}</li>
+          </ul>
+          <p class="nf-muted">${escapeHtml(t('detectionStatus'))}: Tor ${tor.ok ? '✓ ' + fmtNum(tor.count || 0) + ' exits' : '✗'} · ip-api ${ipapi.ok ? '✓' : '✗'}${tor.fetchedAt ? ' · ' + fmtDate(tor.fetchedAt) : ''}</p>`;
+        })()}
       </section>
       <section class="nf-card">
         <h3>${escapeHtml(t('bannedWords'))}</h3>

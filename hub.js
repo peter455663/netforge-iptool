@@ -14,7 +14,10 @@
     const t = await r.text();
     let j;
     try { j = t ? JSON.parse(t) : {}; } catch (_) { j = { ok: false, error: t || 'Network error' }; }
-    if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { status: r.status, body: j });
+    if (!r.ok) {
+      if (r.status === 403 && j && j.restricted) showRestricted();
+      throw Object.assign(new Error(j.error || r.statusText), { status: r.status, body: j });
+    }
     return j;
   });
 
@@ -28,6 +31,38 @@
     t.classList.add('show');
     clearTimeout(t._t);
     t._t = setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  /* The community section is closed to VPN, proxy and Tor traffic. The page is
+     the same server-rendered notice the API returns, shown full screen here. */
+  function showRestricted() {
+    if (document.getElementById('nf-community-gate')) return;
+    if (!document.getElementById('nf-community-gate-style')) {
+      const style = document.createElement('style');
+      style.id = 'nf-community-gate-style';
+      style.textContent = [
+        '#nf-community-gate{position:fixed;inset:0;z-index:9000;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 20px;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}',
+        '#nf-community-gate .code{font-size:64px;line-height:1;font-weight:700;letter-spacing:-.03em;color:#111}',
+        '#nf-community-gate h2{margin:20px 0 0;font-size:20px;font-weight:600;letter-spacing:-.01em;color:#111}',
+        '#nf-community-gate p{margin:14px 0 0;max-width:32em;font-size:15px;color:#555}',
+        '#nf-community-gate .brand{margin-top:36px;font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.18em;text-transform:uppercase;color:#777}',
+        '#nf-community-gate a{margin-top:26px;font-size:13px;color:#666}',
+        '@media (max-width:420px){#nf-community-gate .code{font-size:52px}#nf-community-gate h2{font-size:18px}#nf-community-gate p{font-size:14px}}',
+      ].join('');
+      document.head.appendChild(style);
+    }
+    const gate = document.createElement('div');
+    gate.id = 'nf-community-gate';
+    gate.setAttribute('role', 'dialog');
+    gate.setAttribute('aria-label', 'Access restricted');
+    gate.innerHTML = `
+      <div class="code">403</div>
+      <h2>Access Restricted</h2>
+      <p>"Sorry, this page ain't available for VPN and Tor traffic."</p>
+      <div class="brand">NETFORGE COMMUNITY SECURITY</div>
+      <a href="/">← NETFORGE tools</a>`;
+    document.body.appendChild(gate);
+    gate.querySelector('a').addEventListener('click', () => { gate.remove(); });
   }
 
   function timeAgo(iso) {
@@ -132,7 +167,11 @@
           : '';
       }
     } catch (e) {
-      feed.innerHTML = '<div class="muted">Could not load the feed: ' + esc(e.message) + '</div>';
+      if (e.status === 403 && e.body && e.body.restricted) {
+        feed.innerHTML = '';
+      } else {
+        feed.innerHTML = '<div class="muted">Could not load the feed: ' + esc(e.message) + '</div>';
+      }
     } finally {
       state.loading = false;
     }

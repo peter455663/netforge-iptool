@@ -13,6 +13,7 @@ const moderation = require('../lib/moderation');
 const block = require('../lib/ipblock');
 const wordfilter = require('../lib/wordfilter');
 const scan = require('../lib/scan');
+const communityGuard = require('../lib/community-guard');
 
 const MAX_BODY = 6 * 1024 * 1024;          // Vercel caps request bodies around 4.5 MB
 const MAX_IMAGE_BYTES = 2_500_000;         // 2.5 MB before base64 encoding
@@ -602,6 +603,10 @@ module.exports = async function handler(req, res) {
     if (await block.blocked(req)) {
       return fail(res, 403, 'Access from this network has been closed by the administrator.');
     }
+    /* VPN, proxy and Tor visitors keep the rest of the site; only the community
+       section (feed, posts, comments, votes, images) is closed to them. */
+    const verdict = await communityGuard.check(req);
+    if (verdict.restricted) return communityGuard.deny(req, res, verdict);
     if (req.method === 'GET') return await handleGet(req, res);
     const body = await readJsonBody(req, MAX_BODY);
     return await handlePost(req, res, body);
