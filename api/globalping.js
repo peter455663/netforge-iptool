@@ -33,10 +33,12 @@ async function validateTarget(target, type) {
 }
 
 module.exports = async function handler(req, res) {
+  // The site inspector shares this function, so the blocklist has to run before
+  // the route split or /api/site would stay open to a blocked address.
+  if (await denyBlocked(req, res)) return;
   const routed = new URL(req.url || '/', 'http://netforge.local').searchParams.get('__nf_route');
   if (routed === 'site') return siteHandler(req, res);
   if (!guard(req, res, ['GET', 'POST'])) return;
-  if (await denyBlocked(req, res)) return;
   const limiter = rateLimit(req, 'globalping', 12, 60000);
   if (!limiter.ok) return fail(res, 429, 'Rate limit reached for Globalping measurements. Wait a minute or add a GLOBALPING_TOKEN.');
   try {
