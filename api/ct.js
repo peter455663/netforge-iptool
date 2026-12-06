@@ -1,6 +1,6 @@
 'use strict';
 
-const { httpFetch, json, fail, guard, query: qs, rateLimit, sendError } = require('../lib/http');
+const { httpFetch, json, fail, guard, denyBlocked, query: qs, rateLimit, sendError } = require('../lib/http');
 
 const DOMAIN = /^(?=.{1,253}$)([a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
 
@@ -44,6 +44,7 @@ function normalizeCrtSh(list) {
 
 module.exports = async function handler(req, res) {
   if (!guard(req, res, ['GET'])) return;
+  if (await denyBlocked(req, res)) return;
   const limiter = rateLimit(req, 'ct', 25, 60000);
   if (!limiter.ok) return fail(res, 429, 'Rate limit reached for Certificate Transparency lookups. Please wait a minute.');
   const params = qs(req);

@@ -9,7 +9,7 @@ const { probeChain } = require('../lib/probe');
 const { inspect } = require('../lib/tls');
 const { query: dnsQuery } = require('../lib/dns');
 const { resolvePublicTarget } = require('../lib/ssrf');
-const { json, fail, guard, query: qs, readJsonBody, sendError } = require('../lib/http');
+const { json, fail, guard, denyBlocked, query: qs, readJsonBody, sendError } = require('../lib/http');
 
 const REST_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '';
 const REST_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '';
@@ -118,6 +118,7 @@ async function runDue(force) {
 
 module.exports = async function handler(req, res) {
   if (!guard(req, res, ['GET', 'POST', 'DELETE'])) return;
+  if (await denyBlocked(req, res)) return;
   const params = qs(req);
   try {
     if (req.method === 'GET' && params.get('cron') === '1') {

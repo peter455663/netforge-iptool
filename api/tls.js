@@ -4,7 +4,7 @@ const { inspect, probeVersions } = require('../lib/tls');
 const ocsp = require('../lib/ocsp');
 const { probeChain } = require('../lib/probe');
 const { resolvePublicTarget } = require('../lib/ssrf');
-const { json, fail, guard, query: qs, rateLimit, sendError, httpFetch } = require('../lib/http');
+const { json, fail, guard, denyBlocked, query: qs, rateLimit, sendError, httpFetch } = require('../lib/http');
 
 function cleanHost(raw) {
   return String(raw || '').trim().replace(/^[a-z]+:\/\//i, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '').toLowerCase();
@@ -29,6 +29,7 @@ function parseHsts(value) {
 
 module.exports = async function handler(req, res) {
   if (!guard(req, res, ['GET'])) return;
+  if (await denyBlocked(req, res)) return;
   const limiter = rateLimit(req, 'tls', 45, 60000);
   if (!limiter.ok) return fail(res, 429, 'Rate limit reached for TLS checks. Please wait a minute.');
   const params = qs(req);

@@ -5,7 +5,7 @@
 
 const { probeChain } = require('../lib/probe');
 const { resolvePublicTarget } = require('../lib/ssrf');
-const { json, fail, guard, rateLimit, sendError, readJsonBody } = require('../lib/http');
+const { json, fail, guard, denyBlocked, rateLimit, sendError, readJsonBody } = require('../lib/http');
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 const BLOCKED_HEADERS = new Set(['host', 'content-length', 'connection', 'transfer-encoding', 'upgrade', 'te', 'trailer', 'proxy-authorization', 'proxy-connection']);
@@ -28,6 +28,7 @@ function sanitizeHeaders(input) {
 
 module.exports = async function handler(req, res) {
   if (!guard(req, res, ['POST'])) return;
+  if (await denyBlocked(req, res)) return;
   const limiter = rateLimit(req, 'playground', 20, 60000);
   if (!limiter.ok) return fail(res, 429, 'Rate limit reached for playground requests. Please wait a minute.');
   try {

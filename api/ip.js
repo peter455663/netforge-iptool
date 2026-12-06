@@ -5,7 +5,7 @@
 
 const dns = require('node:dns').promises;
 const net = require('node:net');
-const { httpFetch, json, fail, guard, query: qs, rateLimit, sendError } = require('../lib/http');
+const { httpFetch, json, fail, guard, denyBlocked, query: qs, rateLimit, sendError } = require('../lib/http');
 const { validateResource, ipBlocked, resolvePublicTarget } = require('../lib/ssrf');
 const { query: dnsQuery } = require('../lib/dns');
 
@@ -172,6 +172,7 @@ async function dnsblCheck(ip) {
 
 module.exports = async function handler(req, res) {
   if (!guard(req, res, ['GET'])) return;
+  if (await denyBlocked(req, res)) return;
   const limiter = rateLimit(req, 'ip', 60, 60000);
   if (!limiter.ok) return fail(res, 429, 'Rate limit reached for IP intelligence. Please wait a minute.');
   const params = qs(req);

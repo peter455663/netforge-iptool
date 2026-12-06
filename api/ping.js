@@ -8,7 +8,7 @@
 const net = require('node:net');
 const { resolvePublicTarget } = require('../lib/ssrf');
 const { probeChain } = require('../lib/probe');
-const { json, fail, guard, readJsonBody, rateLimit, sendError } = require('../lib/http');
+const { json, fail, guard, denyBlocked, readJsonBody, rateLimit, sendError } = require('../lib/http');
 
 const DEFAULT_PORTS = [443, 80];
 const TIMEOUT = 3000;
@@ -55,6 +55,7 @@ function normalizeTarget(body) {
 
 module.exports = async function handler(req, res) {
   if (!guard(req, res, ['POST', 'GET'])) return;
+  if (await denyBlocked(req, res)) return;
   const limiter = rateLimit(req, 'ping', 40, 60000);
   if (!limiter.ok) return fail(res, 429, 'Rate limit reached for reachability checks. Please wait a minute.');
 

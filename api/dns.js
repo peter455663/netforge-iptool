@@ -1,12 +1,13 @@
 'use strict';
 
 const { query, multiResolver, dnssecChain, reverseName, typeNumber } = require('../lib/dns');
-const { json, fail, guard, query: qs, rateLimit, sendError } = require('../lib/http');
+const { json, fail, guard, denyBlocked, query: qs, rateLimit, sendError } = require('../lib/http');
 
 const VALID = /^[a-zA-Z0-9_.:\-*]{1,253}$/;
 
 module.exports = async function handler(req, res) {
   if (!guard(req, res, ['GET'])) return;
+  if (await denyBlocked(req, res)) return;
   const limiter = rateLimit(req, 'dns', 90, 60000);
   if (!limiter.ok) return fail(res, 429, 'Rate limit reached for DNS lookups. Please wait a minute.');
   const params = qs(req);

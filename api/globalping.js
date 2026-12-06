@@ -4,7 +4,7 @@
    Unauthenticated use is rate limited by Globalping; set GLOBALPING_TOKEN for a higher quota. */
 
 const net = require('node:net');
-const { httpFetch, json, fail, guard, query: qs, rateLimit, sendError, readJsonBody } = require('../lib/http');
+const { httpFetch, json, fail, guard, denyBlocked, query: qs, rateLimit, sendError, readJsonBody } = require('../lib/http');
 const { resolvePublicTarget, ipBlocked } = require('../lib/ssrf');
 const siteHandler = require('../lib/site-api');
 
@@ -36,6 +36,7 @@ module.exports = async function handler(req, res) {
   const routed = new URL(req.url || '/', 'http://netforge.local').searchParams.get('__nf_route');
   if (routed === 'site') return siteHandler(req, res);
   if (!guard(req, res, ['GET', 'POST'])) return;
+  if (await denyBlocked(req, res)) return;
   const limiter = rateLimit(req, 'globalping', 12, 60000);
   if (!limiter.ok) return fail(res, 429, 'Rate limit reached for Globalping measurements. Wait a minute or add a GLOBALPING_TOKEN.');
   try {
