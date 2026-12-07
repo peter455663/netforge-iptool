@@ -105,13 +105,23 @@ If 8765 is taken (or reserved by Windows), the script automatically uses the nex
 | `UPSTASH_REDIS_REST_URL` | Server monitoring | Redis-compatible REST endpoint for scheduled checks |
 | `UPSTASH_REDIS_REST_TOKEN` | Server monitoring | Auth token for the above |
 | `MONITOR_TOKEN` | Server monitoring | Required `X-Monitor-Token` for monitor writes; otherwise anyone could edit targets |
-| `CRON_SECRET` | Server monitoring | Bearer secret for `GET /api/monitor?cron=1` |
+| `CRON_SECRET` | Server monitoring + daily security cron | Bearer secret for `GET /api/monitor?cron=1` and `/api/cron` |
+| `SUPABASE_URL` | Community | Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Community | Server-side database and storage key (never sent to the browser) |
+| `SUPABASE_STORAGE_BUCKET` | Optional | Image bucket, default `netforge` |
+| `SUPABASE_ANON_KEY` | Optional | Lets the console verify RLS from the public side |
+| `HUB_RATE_SECRET` | Recommended | Salt for rate-limit, risk and security-log hashes |
 
 Also accepted: `KV_REST_API_URL` / `KV_REST_API_TOKEN` (Vercel KV naming).
 
+`vercel.json` ships a daily cron (`/api/cron`, 04:00 UTC) that rolls up
+analytics, purges expired data, refreshes the free threat feeds and prunes the
+security log. It needs `CRON_SECRET`. Vercel Hobby allows a once-a-day cron;
+more frequent schedules need Pro.
+
 ### Admin panel
 
-The private admin panel lives at `/secure-control` and uses **password-only** authentication (no authenticator code).
+The private admin panel lives at `/admin` and uses **password-only** authentication (no authenticator code), with an optional break-glass account from the environment. Without these variables the administrator account is created on the first visit and stored as a scrypt hash in `platform_settings`.
 
 | Variable | Required for | Effect |
 | --- | --- | --- |
@@ -124,7 +134,7 @@ Generate the hash locally and paste **only the hash** into the deployment enviro
 node -e "const a=require('./lib/auth'); console.log(a.hashPassword('your-strong-password'))"
 ```
 
-The password is verified server-side only, using the stored scrypt hash; no credential or secret is sent to the browser or committed to Git. Failed logins are rate limited and the account is temporarily locked after repeated failures. Sessions use HTTP-only, Secure, SameSite=Strict cookies with a 30-minute sliding expiry and are invalidated on logout. There is no automatic password rotation and no predictable default password.
+The password is verified server-side only, using the stored scrypt hash; no credential or secret is sent to the browser or committed to Git. Failed logins are rate limited and the account is temporarily locked after repeated failures. Sessions use HTTP-only, Secure, SameSite=Strict cookies, expire absolutely after 7 days, require a CSRF token for every write and can be revoked from the Security tab. There is no automatic password rotation and no predictable default password.
 
 ### Enabling real background monitoring
 
@@ -140,7 +150,7 @@ Authorization: Bearer $CRON_SECRET
 
 3. `GET /api/monitor` reports whether storage is configured. The monitoring page shows the same status.
 
-No `crons` entry ships in `vercel.json` on purpose: a cron on a Hobby plan fails the deployment. Add it yourself if your plan supports it.
+The shipped `crons` entry is a once-a-day job, which a Hobby plan supports; a more frequent monitoring schedule needs Pro or an external scheduler.
 
 ## Data sources
 
@@ -153,6 +163,14 @@ Google Public DNS · Cloudflare 1.1.1.1 · AdGuard DNS (all DoH, keyless) · RIP
 - **Rate limits** per warm instance: DNS 90/min, TLS 45/min, site 40/min, IP 60/min, CT 25/min, Globalping 12/min, playground 20/min.
 - **No secrets in the frontend.** Optional tokens live only in server environment variables. The playground warns that credentials typed into it pass through the NETFORGE server.
 - Monitoring writes require `MONITOR_TOKEN`; scheduled runs require `CRON_SECRET`.
+- **Community abuse protection**: markup/script injection, duplicates, floods, malicious links and spam patterns are refused or queued for review; posting/commenting/voting limits are configurable in the console.
+- **Bot and risk analysis**: weighted header signals plus request frequency feed a score that only restricts the Community section, expires automatically and is reversible from the console. A single suspicious header never blocks a visitor.
+- **Threat feeds**: free key-less IP/URL blocklists (ipsum, URLhaus hosts mirror, OpenPhish), cached and refreshed by the daily cron, fail-open.
+- **Emergency lockdown** for posts, comments or the whole Community section, without touching any other tool.
+- **Privacy-conscious logging**: 500 events / 14 days, salted hashes only, no passwords, tokens or full addresses.
+
+The full design, thresholds, configuration, costs and limitations are in
+[`docs/SECURITY.md`](docs/SECURITY.md).
 
 ## Known limitations
 

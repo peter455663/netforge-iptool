@@ -163,6 +163,58 @@ The ip-api free endpoint is HTTP-only and shared across all visitors of the depl
 
 ---
 
+## Community abuse, risk and lockdown
+
+Full design, thresholds and configuration: [`docs/SECURITY.md`](SECURITY.md).
+
+### Write responses
+
+`POST /api/hub` (`action=post|comment|vote`) can now answer:
+
+| Status | Body | Meaning |
+| --- | --- | --- |
+| `409` | `{ok:false, error:"…already submitted this exact text…"}` | duplicate content |
+| `429` | `{ok:false, error:"HTML and JavaScript are not allowed…"}` | markup/script injection |
+| `429` | `{ok:false, error:"The link … known malicious list…"}` | link host on a threat feed |
+| `429` | `{ok:false, error:"…blocked as spam…"}` | spam score ≥ 90 |
+| `429` | `{ok:false, rateLimited:true}` | hourly/daily limit reached |
+| `429` | `{ok:false, restricted:true, retryAfter:<seconds>}` + `Retry-After` | temporary risk restriction |
+| `503` | `{ok:false, locked:true}` | emergency lockdown switch |
+
+A submission with a score of 35–89 is stored as `pending` (post) or `hidden`
+(comment) for review instead of being refused.
+
+### Admin actions (`/api/admin`)
+
+All of these need a signed-in admin session **and** the `x-csrf-token` header.
+
+| Action | Method | Body | Returns |
+| --- | --- | --- | --- |
+| `security-center` | GET | query: `category`, `severity`, `activity`, `q`, `page`, `limit` | events + stats + lockdown + limits + threats + risk + community + database |
+| `database` | GET | `refresh=1` to bypass the 10-minute cache | RLS / storage probe result |
+| `lockdown` | POST | `{community,posts,comments,reason}` | saved switches |
+| `limits` | POST | `{limits:{post:{max},comment:{max},vote:{max}}}` | saved limits |
+| `risk` | POST | `{op:"clear"}` | number of cleared risk states |
+| `threats` | POST | `{op:"refresh"}` | per-feed result (counts, errors) |
+
+Event fields: `at`, `category` (`community`, `bot`, `api`, `database`, `threat`,
+`auth`, `system`), `type`, `severity` (`info`…`critical`), `action` (`allowed`,
+`monitored`, `flagged`, `rate-limited`, `restricted`, `blocked`), `client`
+(coarse UA class), `path`, `detail`, and `ip` (12-hex salted SHA-256 only).
+
+### Threat feeds
+
+| Feed | URL | Refresh |
+| --- | --- | --- |
+| ipsum | `raw.githubusercontent.com/stamparm/ipsum` | daily cron + manual |
+| URLhaus hosts | `malware-filter.gitlab.io/malware-filter/urlhaus-filter-hosts.txt` | daily cron + manual |
+| OpenPhish | `openphish.com/feed.txt` | daily cron + manual |
+
+Free, no key. `CRON_SECRET` must be set for the daily refresh; the manual button
+works without it.
+
+---
+
 ## Security notes
 
 - Outbound URLs are resolved once and the connection pinned to that address; redirects are re-validated per hop.

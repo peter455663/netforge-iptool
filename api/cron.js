@@ -7,6 +7,8 @@
 
 const crypto = require('node:crypto');
 const db = require('../lib/db');
+const threatIntel = require('../lib/threat-intel');
+const seclog = require('../lib/seclog');
 
 function safeEqual(a, b) {
   const bufA = Buffer.from(String(a));
@@ -44,6 +46,10 @@ module.exports = async function handler(req, res) {
   try {
     const rollup = await db.rpc('rollup_analytics', { p_days: 7 });
     const purge = await db.rpc('purge_expired_data', { p_analytics_days: 400 });
+    // Refresh the free threat feeds and drop security events past retention.
+    // Both are best-effort: a feed outage keeps the last known list.
+    out.threats = await threatIntel.refresh(false).catch(() => null);
+    out.securityLog = await seclog.prune().catch(() => null);
     out.ok = true;
     out.rollup = rollup;
     out.purged = purge;

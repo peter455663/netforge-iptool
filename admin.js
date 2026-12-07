@@ -124,6 +124,28 @@
     .nf-recovery-code{font-family:'DM Mono',monospace;font-size:20px;letter-spacing:2px;padding:12px;background:var(--bg);border:1px dashed var(--line);border-radius:8px;text-align:center}
     .nf-toast{position:fixed;bottom:20px;right:20px;background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:10px;z-index:9999;max-width:360px}
     .nf-toast-error{border-color:#5a2a2a;color:#ffb4b4}
+    .nf-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+    .nf-stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+    .nf-stat span{font-size:10px;letter-spacing:.06em;text-transform:uppercase;opacity:.65}
+    .nf-stat b{font-size:20px;font-weight:600}
+    .nf-checks{display:flex;flex-wrap:wrap;gap:14px;font-size:13px}
+    .nf-checks label{display:flex;align-items:center;gap:6px}
+    .nf-warn{margin:0;padding:8px 10px;border-radius:8px;background:rgba(224,141,141,.08);border:1px solid rgba(224,141,141,.25);color:#f0b3b3;font-size:12px}
+    .nf-table{width:100%;border-collapse:collapse;font-size:12px}
+    .nf-table th{text-align:left;font-size:10px;letter-spacing:.06em;text-transform:uppercase;opacity:.6;border-bottom:1px solid var(--line);padding:6px}
+    .nf-table td{padding:6px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+    .nf-table td.nf-muted{opacity:.7}
+    .nf-table td:nth-child(2),.nf-table td:nth-child(3){white-space:nowrap}
+    .nf-table .nf-badge{white-space:nowrap}
+    .nf-table-wrap{overflow-x:auto}
+    .nf-sev-info{color:#9dc3d8;border-color:#2f4a5c;background:#101a20}
+    .nf-sev-low{color:#8fd0a8;border-color:#2f5c41;background:#10201a}
+    .nf-sev-medium{color:#e0c98d;border-color:#5c512f;background:#201d10}
+    .nf-sev-high{color:#e0a58d;border-color:#5c3a2f;background:#201410}
+    .nf-sev-critical{color:#ff9d9d;border-color:#7a2f2f;background:#2a1010}
+    .nf-pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;font-size:12px}
+    .nf-pager button{background:transparent;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:4px 10px;cursor:pointer}
+    .nf-pager button:disabled{opacity:.4;cursor:default}
     @media (max-width:720px){.nf-grid2{grid-template-columns:1fr}}
   `;
   document.head.appendChild(style);
@@ -152,6 +174,11 @@
     auditEvent: '',
     searchQuery: '',
     security: null,
+    securityCenter: null,
+    scPage: 1,
+    scCategory: '',
+    scSeverity: '',
+    scQuery: '',
     words: [],
     bannedWords: [],
   };
@@ -230,6 +257,44 @@
       unblock: 'Feloldás',
       communitySecurity: 'Közösség biztonsága',
       communitySecurityHint: 'A Community szakasz zárva van VPN- és Tor-forgalom előtt; az oldal többi eszköze mindenki számára elérhető.',
+      lockdownTitle: 'Vészhelyzeti lezárás',
+      lockdownHint: 'A közösség egyes részei ideiglenesen lezárhatók. A DNS/IP/TLS eszközök, a jelentések és az admin felület működnek.',
+      lockCommunity: 'A Community teljes lezárása',
+      lockPosts: 'Új posztok tiltása',
+      lockComments: 'Új kommentek tiltása',
+      lockReason: 'Ok (opcionális)',
+      lockdownApply: 'Lezárás alkalmazása',
+      lockdownRestore: 'Normál működés',
+      lockdownActive: 'Lezárás aktív — a kijelölt közösségi műveletek szünetelnek.',
+      securityCenter: 'Biztonsági központ',
+      securityCenterHint: 'Közösségi, bot-, API-, adatbázis- és fenyegetésesemények. Az IP-címek sózott hash formában jelennek meg.',
+      scEvents: 'Események',
+      scLast24: 'Elmúlt 24 óra',
+      scHigh: 'Magas/kritikus',
+      scActiveRestrictions: 'Aktív korlátozás',
+      scSearch: 'Keresés az eseményekben…',
+      scCategory: 'Kategória',
+      scSeverity: 'Súlyosság',
+      scAll: 'Mind',
+      scApply: 'Szűrés',
+      scTime: 'Időpont',
+      scType: 'Esemény',
+      scAction: 'Művelet',
+      scDetail: 'Részlet',
+      threatTitle: 'Fenyegetésfigyelés',
+      threatHint: 'Ingyenes, kulcs nélküli listák: ipsum (IP), URLhaus és OpenPhish (URL). A napi cron frissíti; hiba esetén az utolsó jó lista marad.',
+      threatRefresh: 'Listák frissítése',
+      riskClear: 'Korlátozások feloldása',
+      riskActive: 'Aktív korlátozások',
+      riskNone: 'Nincs aktív korlátozás.',
+      dbSecurity: 'Adatbázis-biztonság',
+      never: 'még soha',
+      limitsTitle: 'Közösségi limitek',
+      limitsHint: 'Óránkénti maximum posztonként, kommentenként és szavazatonként. Hibás érték esetén az alapértelmezés érvényes.',
+      limitPosts: 'Poszt / óra',
+      limitComments: 'Komment / óra',
+      limitVotes: 'Szavazat / óra',
+      save: 'Mentés',
       vpnDetections: 'VPN észlelések',
       torDetections: 'Tor észlelések',
       proxyDetections: 'Proxy észlelések',
@@ -336,6 +401,44 @@
       unblock: 'Unblock',
       communitySecurity: 'Community security',
       communitySecurityHint: 'The community section is closed to VPN and Tor traffic; every other tool on the site stays available.',
+      lockdownTitle: 'Emergency lockdown',
+      lockdownHint: 'Pause parts of the community temporarily. The DNS/IP/TLS tools, reports and this console keep working.',
+      lockCommunity: 'Close the whole community',
+      lockPosts: 'Disable new posts',
+      lockComments: 'Disable new comments',
+      lockReason: 'Reason (optional)',
+      lockdownApply: 'Apply lockdown',
+      lockdownRestore: 'Restore normal operation',
+      lockdownActive: 'Lockdown is active — the selected community actions are paused.',
+      securityCenter: 'Security Center',
+      securityCenterHint: 'Community, bot, API, database and threat events in one place. Addresses appear only as salted hashes.',
+      scEvents: 'Events',
+      scLast24: 'Last 24 hours',
+      scHigh: 'High/critical',
+      scActiveRestrictions: 'Active restrictions',
+      scSearch: 'Search events…',
+      scCategory: 'Category',
+      scSeverity: 'Severity',
+      scAll: 'All',
+      scApply: 'Filter',
+      scTime: 'Time',
+      scType: 'Event',
+      scAction: 'Action',
+      scDetail: 'Detail',
+      threatTitle: 'Threat monitoring',
+      threatHint: 'Free, key-less lists: ipsum (IPs), URLhaus and OpenPhish (URLs). The daily cron refreshes them; on failure the last good list is kept.',
+      threatRefresh: 'Refresh feeds',
+      riskClear: 'Lift restrictions',
+      riskActive: 'Active restrictions',
+      riskNone: 'No active restrictions.',
+      dbSecurity: 'Database security',
+      never: 'never',
+      limitsTitle: 'Community rate limits',
+      limitsHint: 'Maximum per hour for posts, comments and votes. An invalid value falls back to the default.',
+      limitPosts: 'Posts / hour',
+      limitComments: 'Comments / hour',
+      limitVotes: 'Votes / hour',
+      save: 'Save',
       vpnDetections: 'VPN detections',
       torDetections: 'Tor detections',
       proxyDetections: 'Proxy detections',
@@ -1191,8 +1294,91 @@
   async function renderSecurity(main) {
     const data = await api('security');
     state.security = data;
+    let center = null;
+    try {
+      center = await api('security-center', {
+        category: state.scCategory,
+        severity: state.scSeverity,
+        q: state.scQuery,
+        page: state.scPage,
+        limit: 20,
+      });
+    } catch (_) { center = null; }
+    state.securityCenter = center;
+    const lock = (center && center.lockdown) || { community: false, posts: false, comments: false, reason: '', active: false };
+    const stats = (center && center.stats) || {};
+    const severityCounts = stats.bySeverity || {};
+    const categoryCounts = stats.byCategory || {};
+    const threats = (center && center.threats) || { feeds: [] };
+    const limits = (center && center.limits) || {};
+    const dbCheck = (center && center.database) || {};
+    const restrictions = (center && center.risk) || { active: 0, entries: [] };
+    const scEvents = (center && center.events) || [];
+    const scTotal = center ? Number(center.total || 0) : 0;
+    const scLimit = (center && center.limit) || 20;
+    const scPages = Math.max(1, Math.ceil(scTotal / scLimit));
+    const scCats = ['community', 'bot', 'api', 'database', 'threat', 'auth', 'system'];
+    const scSevs = ['info', 'low', 'medium', 'high', 'critical'];
+    const scOption = (value, selected) => '<option value="' + value + '"' + (value === selected ? ' selected' : '') + '>' + value + '</option>';
+    const dbBadge = (value) => (value === 'exposed' ? 'nf-badge-removed' : ((value === 'denied' || value === 'restricted') ? 'nf-badge-published' : 'nf-badge-pending'));
+    const eventRows = scEvents.length
+      ? scEvents.map((event) => '<tr>' +
+          '<td class="nf-muted">' + escapeHtml(fmtDate(event.at)) + '</td>' +
+          '<td>' + escapeHtml(event.category) + '</td>' +
+          '<td class="nf-mono">' + escapeHtml(event.type) + '</td>' +
+          '<td><span class="nf-badge nf-sev-' + escapeHtml(event.severity) + '">' + escapeHtml(event.severity) + '</span></td>' +
+          '<td>' + escapeHtml(event.action) + '</td>' +
+          '<td class="nf-muted">' + escapeHtml(event.detail || '') + (event.ip ? ' <span class="nf-mono">' + escapeHtml(event.ip) + '…</span>' : '') + '</td>' +
+        '</tr>').join('')
+      : '<tr><td colspan="6" class="nf-muted">' + escapeHtml(t('noData')) + '</td></tr>';
+    const feedRows = (threats.feeds || []).map((feed) => '<li><span>' + escapeHtml(feed.id) + '</span><span class="nf-muted">' + fmtNum(feed.count || 0) + ' · ' + (feed.at ? escapeHtml(fmtDate(feed.at)) : escapeHtml(t('never'))) + (feed.error ? ' · ' + escapeHtml(feed.error) : '') + '</span></li>').join('') || '<li class="nf-muted">' + escapeHtml(t('noData')) + '</li>';
+    const restrictionRows = (restrictions.entries || []).filter((entry) => entry.active).map((entry) => '<li><span class="nf-mono">' + escapeHtml(entry.id) + '…</span><span class="nf-muted">' + escapeHtml(entry.level) + ' · ' + fmtNum(entry.score) + (entry.until ? ' · ' + escapeHtml(fmtDate(entry.until)) : '') + '</span></li>').join('') || '<li class="nf-muted">' + escapeHtml(t('riskNone')) + '</li>';
+    const dbRows = (dbCheck.tables || []).map((entry) => '<li><span class="nf-mono">' + escapeHtml(entry.table) + '</span><span class="nf-badge ' + dbBadge(entry.state) + '">' + escapeHtml(entry.state) + '</span></li>').join('');
     const words = (data.words || []).join('\n');
     main.innerHTML = `
+      <section class="nf-card">
+        <h3>${escapeHtml(t('lockdownTitle'))}</h3>
+        <p class="nf-muted">${escapeHtml(t('lockdownHint'))}</p>
+        <div class="nf-checks">
+          <label><input type="checkbox" id="lock-community"${lock.community ? ' checked' : ''}> ${escapeHtml(t('lockCommunity'))}</label>
+          <label><input type="checkbox" id="lock-posts"${lock.posts ? ' checked' : ''}> ${escapeHtml(t('lockPosts'))}</label>
+          <label><input type="checkbox" id="lock-comments"${lock.comments ? ' checked' : ''}> ${escapeHtml(t('lockComments'))}</label>
+        </div>
+        <div class="nf-form">
+          <input id="lock-reason" maxlength="120" placeholder="${escapeHtml(t('lockReason'))}" value="${escapeHtml(lock.reason || '')}">
+          <button class="nf-btn nf-btn-danger" id="lock-save" type="button">${escapeHtml(t('lockdownApply'))}</button>
+          <button class="nf-btn" id="lock-restore" type="button">${escapeHtml(t('lockdownRestore'))}</button>
+        </div>
+        ${lock.active ? '<p class="nf-warn">' + escapeHtml(t('lockdownActive')) + '</p>' : ''}
+      </section>
+      <section class="nf-card">
+        <h3>${escapeHtml(t('securityCenter'))}</h3>
+        <p class="nf-muted">${escapeHtml(t('securityCenterHint'))}</p>
+        <div class="nf-stats">
+          <div class="nf-stat"><span>${escapeHtml(t('scEvents'))}</span><b>${fmtNum(stats.total || 0)}</b></div>
+          <div class="nf-stat"><span>${escapeHtml(t('scLast24'))}</span><b>${fmtNum(stats.last24h || 0)}</b></div>
+          <div class="nf-stat"><span>${escapeHtml(t('scHigh'))}</span><b>${fmtNum((severityCounts.high || 0) + (severityCounts.critical || 0))}</b></div>
+          <div class="nf-stat"><span>${escapeHtml(t('scActiveRestrictions'))}</span><b>${fmtNum(restrictions.active || 0)}</b></div>
+        </div>
+        <p class="nf-muted nf-mono">${scCats.map((cat) => escapeHtml(cat) + ' ' + fmtNum(categoryCounts[cat] || 0)).join(' · ')}</p>
+        <form id="sc-form" class="nf-form">
+          <input id="sc-q" placeholder="${escapeHtml(t('scSearch'))}" value="${escapeHtml(state.scQuery)}">
+          <select id="sc-category"><option value="">${escapeHtml(t('scAll'))} (${escapeHtml(t('scCategory'))})</option>${scCats.map((cat) => scOption(cat, state.scCategory)).join('')}</select>
+          <select id="sc-severity"><option value="">${escapeHtml(t('scAll'))} (${escapeHtml(t('scSeverity'))})</option>${scSevs.map((sev) => scOption(sev, state.scSeverity)).join('')}</select>
+          <button class="nf-btn" type="submit">${escapeHtml(t('scApply'))}</button>
+        </form>
+        <div class="nf-table-wrap">
+          <table class="nf-table">
+            <thead><tr><th>${escapeHtml(t('scTime'))}</th><th>${escapeHtml(t('scCategory'))}</th><th>${escapeHtml(t('scType'))}</th><th>${escapeHtml(t('scSeverity'))}</th><th>${escapeHtml(t('scAction'))}</th><th>${escapeHtml(t('scDetail'))}</th></tr></thead>
+            <tbody>${eventRows}</tbody>
+          </table>
+        </div>
+        <div class="nf-pager">
+          <button type="button" id="sc-prev"${state.scPage <= 1 ? ' disabled' : ''}>‹</button>
+          <span>${fmtNum(state.scPage)} / ${fmtNum(scPages)}</span>
+          <button type="button" id="sc-next"${state.scPage >= scPages ? ' disabled' : ''}>›</button>
+        </div>
+      </section>
       <section class="nf-card">
         <h3>${escapeHtml(t('ipHash'))}</h3>
         <p class="nf-mono">${escapeHtml(data.ownIpHash)}…</p>
@@ -1225,6 +1411,30 @@
           </ul>
           <p class="nf-muted">${escapeHtml(t('detectionStatus'))}: Tor ${tor.ok ? '✓ ' + fmtNum(tor.count || 0) + ' exits' : '✗'} · ip-api ${ipapi.ok ? '✓' : '✗'}${tor.fetchedAt ? ' · ' + fmtDate(tor.fetchedAt) : ''}</p>`;
         })()}
+      </section>
+      <section class="nf-card">
+        <h3>${escapeHtml(t('threatTitle'))}</h3>
+        <ul class="nf-list">${feedRows}</ul>
+        <p class="nf-muted">${escapeHtml(t('threatHint'))}</p>
+        <div class="nf-form">
+          <button class="nf-btn" id="threat-refresh" type="button">${escapeHtml(t('threatRefresh'))}</button>
+          <button class="nf-btn" id="risk-clear" type="button">${escapeHtml(t('riskClear'))}</button>
+        </div>
+        <h4 style="margin:6px 0 0;font-size:13px">${escapeHtml(t('riskActive'))}</h4>
+        <ul class="nf-list">${restrictionRows}</ul>
+        <h4 style="margin:6px 0 0;font-size:13px">${escapeHtml(t('dbSecurity'))}</h4>
+        <p class="nf-muted">${escapeHtml(dbCheck.message || '')}</p>
+        ${dbRows ? '<ul class="nf-list">' + dbRows + '</ul>' : ''}
+      </section>
+      <section class="nf-card">
+        <h3>${escapeHtml(t('limitsTitle'))}</h3>
+        <p class="nf-muted">${escapeHtml(t('limitsHint'))}</p>
+        <div class="nf-form">
+          <label>${escapeHtml(t('limitPosts'))} <input id="lim-post" type="number" min="1" max="1000" value="${escapeHtml((limits.post || {}).max || 5)}"></label>
+          <label>${escapeHtml(t('limitComments'))} <input id="lim-comment" type="number" min="1" max="1000" value="${escapeHtml((limits.comment || {}).max || 12)}"></label>
+          <label>${escapeHtml(t('limitVotes'))} <input id="lim-vote" type="number" min="1" max="1000" value="${escapeHtml((limits.vote || {}).max || 60)}"></label>
+          <button class="nf-btn nf-btn-primary" id="limits-save" type="button">${escapeHtml(t('save'))}</button>
+        </div>
       </section>
       <section class="nf-card">
         <h3>${escapeHtml(t('bannedWords'))}</h3>
@@ -1288,6 +1498,57 @@
       try {
         const data = await api('recovery', null, {}, 'POST');
         if (data.recoveryCode) showRecoveryCode(data.recoveryCode);
+      } catch (err) { notify(err.message, 'error'); }
+    });
+
+    $('#lock-save').addEventListener('click', async () => {
+      try {
+        await api('lockdown', null, {
+          community: $('#lock-community').checked,
+          posts: $('#lock-posts').checked,
+          comments: $('#lock-comments').checked,
+          reason: $('#lock-reason').value,
+        }, 'POST');
+        notify('OK', 'info');
+        await renderTab();
+      } catch (err) { notify(err.message, 'error'); }
+    });
+    $('#lock-restore').addEventListener('click', async () => {
+      try {
+        await api('lockdown', null, { community: false, posts: false, comments: false, reason: '' }, 'POST');
+        notify('OK', 'info');
+        await renderTab();
+      } catch (err) { notify(err.message, 'error'); }
+    });
+    $('#sc-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.scQuery = $('#sc-q').value.trim();
+      state.scCategory = $('#sc-category').value;
+      state.scSeverity = $('#sc-severity').value;
+      state.scPage = 1;
+      renderTab();
+    });
+    $('#sc-prev').addEventListener('click', () => { if (state.scPage > 1) { state.scPage -= 1; renderTab(); } });
+    $('#sc-next').addEventListener('click', () => { if (state.scPage < scPages) { state.scPage += 1; renderTab(); } });
+    $('#threat-refresh').addEventListener('click', async () => {
+      try { await api('threats', null, { op: 'refresh' }, 'POST'); notify('OK', 'info'); await renderTab(); }
+      catch (err) { notify(err.message, 'error'); }
+    });
+    $('#risk-clear').addEventListener('click', async () => {
+      try { await api('risk', null, { op: 'clear' }, 'POST'); notify('OK', 'info'); await renderTab(); }
+      catch (err) { notify(err.message, 'error'); }
+    });
+    $('#limits-save').addEventListener('click', async () => {
+      try {
+        await api('limits', null, {
+          limits: {
+            post: { max: Number($('#lim-post').value) },
+            comment: { max: Number($('#lim-comment').value) },
+            vote: { max: Number($('#lim-vote').value) },
+          },
+        }, 'POST');
+        notify('OK', 'info');
+        await renderTab();
       } catch (err) { notify(err.message, 'error'); }
     });
   }

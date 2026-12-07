@@ -14,6 +14,13 @@ const block = require('../lib/ipblock');
 const wordfilter = require('../lib/wordfilter');
 const scan = require('../lib/scan');
 const communityGuard = require('../lib/community-guard');
+const seclog = require('../lib/seclog');
+const botGuard = require('../lib/bot-guard');
+const spam = require('../lib/spam');
+const threatIntel = require('../lib/threat-intel');
+const risk = require('../lib/risk');
+const lockdown = require('../lib/lockdown');
+const securityConfig = require('../lib/security-config');
 
 const MAX_BODY = 6 * 1024 * 1024;          // Vercel caps request bodies around 4.5 MB
 const MAX_IMAGE_BYTES = 2_500_000;         // 2.5 MB before base64 encoding
@@ -42,7 +49,7 @@ function searchTerm(raw) {
 }
 
 async function allow(req, kind) {
-  const limit = core.limitFor(null, kind);
+  const limit = await securityConfig.limitFor(kind);
   const key = auth.pseudonym(kind, auth.clientIp(req) + '|' + String(req.headers['user-agent'] || ''), false);
   return auth.consumeLimit(db, 'hub-' + kind, key, limit.window_seconds, limit.max);
 }
@@ -404,6 +411,25 @@ async function createPost(req, res, body) {
   const link = body.link ? cleanLink(body.link) : null;
   if (body.link && !link) return fail(res, 400, 'The link must be a valid https URL.');
 
+  /* Abuse analysis: injection and a link on a malicious feed are refused, an
+     exact duplicate or a posting burst is refused, and a moderately suspicious
+     submission goes to review instead of the public feed. */
+  const bot = botGuard.analyze(req);
+  const content = await spam.analyze({ kind: 'post', title, body: text, nickname, link, req });
+  if (content.blocked) {
+    await seclog.record({
+      category: 'community',
+      type: content.primary,
+      severity: content.injection || content.malicious.length ? 'high' : 'medium',
+      action: 'blocked',
+      client: bot.client,
+      detail: content.summary,
+    }, req);
+    await risk.strike(req, content.primary, 15);
+    res.setHeader('Retry-After', '600');
+    return fail(res, content.duplicate ? 409 : 429, content.message, { blocked: true });
+  }
+
   const claim = await bindIdentity(req, res, nickname, 'Post');
   if (!claim.ok) return fail(res, 409, claim.message);
 
@@ -423,7 +449,11 @@ async function createPost(req, res, body) {
     };
   }
 
-  if (!(await allow(req, 'upload'))) return fail(res, 429, 'Too many posts from this connection. Try again in an hour.');
+  if (!(await allow(req, 'upload'))) {
+    await seclog.record({ category: 'api', type: 'rate-limit-post', severity: 'low', action: 'rate-limited', client: bot.client }, req);
+    await risk.strike(req, 'rate-limit', 10);
+    return fail(res, 429, 'Too many posts from this connection. Try again in an hour.', { rateLimited: true });
+  }
 
   let scanResult = null;
   if (image) {
@@ -443,6 +473,7 @@ async function createPost(req, res, body) {
   let bannedWords = [];
   try { bannedWords = await wordfilter.hits([title, text, nickname, link].join(' ')); } catch (_) { bannedWords = []; }
   if (bannedWords.length) flagged = true;
+  if (content.review) flagged = true;
   // A file we could not scan must not be published unseen.
   const unscanned = Boolean(image && scanResult && scanResult.configured && scanResult.verdict === 'unknown');
   if (unscanned) flagged = true;
@@ -469,9 +500,11 @@ async function createPost(req, res, body) {
         published_at: status === 'published' ? now : null,
         moderation_note: bannedWords.length
           ? 'Banned word in the post: ' + bannedWords.join(', ').slice(0, 120)
-          : (unscanned
-            ? 'Attachment not published yet: virus scan incomplete — ' + String(scanResult.detail || '').slice(0, 100)
-            : (flagged ? 'Auto-moderation flagged this post.' : null)),
+          : (content.review
+            ? 'Security review: ' + content.summary.slice(0, 120)
+            : (unscanned
+              ? 'Attachment not published yet: virus scan incomplete — ' + String(scanResult.detail || '').slice(0, 100)
+              : (flagged ? 'Auto-moderation flagged this post.' : null))),
       });
       project = rows[0];
     } catch (err) {
@@ -508,6 +541,16 @@ async function createPost(req, res, body) {
     throw err;
   }
 
+  await spam.remember(content.hash, 'post', nickname);
+  await seclog.record({
+    category: 'community',
+    type: status === 'published' ? 'post-published' : 'post-flagged',
+    severity: content.review ? 'medium' : 'info',
+    action: content.review ? 'flagged' : 'allowed',
+    client: bot.client,
+    detail: content.summary,
+  }, req);
+
   return json(res, 201, {
     ok: true,
     slug: project.slug,
@@ -530,9 +573,30 @@ async function createComment(req, res, body) {
   if (!nickname) return fail(res, 400, 'Choose a display nickname of 2-40 characters (letters, numbers, spaces, . _ -).');
   const text = core.cleanText(body.body, 2000);
   if (text.length < 2) return fail(res, 400, 'Write at least 2 characters.');
+
+  const bot = botGuard.analyze(req);
+  const content = await spam.analyze({ kind: 'comment', title: '', body: text, nickname, link: '', req });
+  if (content.blocked) {
+    await seclog.record({
+      category: 'community',
+      type: content.primary,
+      severity: content.injection || content.malicious.length ? 'high' : 'medium',
+      action: 'blocked',
+      client: bot.client,
+      detail: content.summary,
+    }, req);
+    await risk.strike(req, content.primary, 15);
+    res.setHeader('Retry-After', '600');
+    return fail(res, content.duplicate ? 409 : 429, content.message, { blocked: true });
+  }
+
   const claim = await bindIdentity(req, res, nickname, 'Comment');
   if (!claim.ok) return fail(res, 409, claim.message);
-  if (!(await allow(req, 'comment'))) return fail(res, 429, 'Too many comments from this connection. Try again later.');
+  if (!(await allow(req, 'comment'))) {
+    await seclog.record({ category: 'api', type: 'rate-limit-comment', severity: 'low', action: 'rate-limited', client: bot.client }, req);
+    await risk.strike(req, 'rate-limit', 10);
+    return fail(res, 429, 'Too many comments from this connection. Try again later.', { rateLimited: true });
+  }
 
   let flagged = false;
   try {
@@ -544,6 +608,7 @@ async function createComment(req, res, body) {
   try {
     if ((await wordfilter.hits(text + ' ' + nickname)).length) flagged = true;
   } catch (_) { /* the word filter must never block a comment */ }
+  if (content.review) flagged = true;
   const status = flagged ? 'hidden' : 'published';
   await db.insert('project_comments', {
     project_id: post.id,
@@ -556,6 +621,15 @@ async function createComment(req, res, body) {
   if (status === 'published') {
     await db.rpc('increment_project_counter', { p_project: post.id, p_column: 'comments', p_by: 1 });
   }
+  await spam.remember(content.hash, 'comment', nickname);
+  await seclog.record({
+    category: 'community',
+    type: status === 'published' ? 'comment-published' : 'comment-flagged',
+    severity: content.review ? 'medium' : 'info',
+    action: content.review ? 'flagged' : 'allowed',
+    client: bot.client,
+    detail: content.summary,
+  }, req);
   return json(res, 201, { ok: true, pendingReview: status !== 'published' });
 }
 
@@ -607,8 +681,56 @@ module.exports = async function handler(req, res) {
        section (feed, posts, comments, votes, images) is closed to them. */
     const verdict = await communityGuard.check(req);
     if (verdict.restricted) return communityGuard.deny(req, res, verdict);
+
+    const bot = botGuard.analyze(req);
+    risk.touch(req);
+
+    // The emergency switches are independent of every other tool on the site.
+    const lock = await lockdown.get();
+    if (lock.community) {
+      await seclog.record({ category: 'community', type: 'lockdown', severity: 'medium', action: 'blocked', client: bot.client, detail: 'community paused by the administrator' }, req);
+      return fail(res, 503, 'The community section is temporarily paused by the administrator. Please try again later.', { locked: true });
+    }
+
+    /* Threat feed sets are read from the cache only; an empty or stale feed just
+       means no listing, never a blocked visitor. */
+    await threatIntel.load(false).catch(() => {});
+    const addressThreat = threatIntel.ipListed(block.ipOf(req));
+    const assessment = await risk.evaluate(req, { botScore: bot.score, threatListed: addressThreat.listed });
+    const gate = await risk.gate(req);
+    if (gate.blocked) {
+      await seclog.record({
+        category: 'api',
+        type: 'risk-' + gate.level,
+        severity: 'high',
+        action: 'blocked',
+        client: bot.client,
+        detail: (gate.reasons || []).join(','),
+      }, req);
+      res.setHeader('Retry-After', String(gate.retryAfter || 60));
+      return fail(res, 429, 'This connection has been temporarily restricted after unusual activity. Try again shortly.', { restricted: true, retryAfter: gate.retryAfter || 60 });
+    }
+    if (assessment.level === 'monitor' || assessment.level === 'limit' || assessment.level === 'restrict' || assessment.level === 'block') {
+      await seclog.record({
+        category: bot.automation ? 'bot' : 'api',
+        type: 'risk-' + assessment.level,
+        severity: assessment.level === 'block' ? 'high' : (assessment.level === 'monitor' ? 'low' : 'medium'),
+        action: assessment.level === 'monitor' ? 'monitored' : 'restricted',
+        client: bot.client,
+        detail: (assessment.reasons || []).join(','),
+      }, req);
+    }
+
     if (req.method === 'GET') return await handleGet(req, res);
+
     const body = await readJsonBody(req, MAX_BODY);
+    const action = String(body.action || '');
+    if (lock.posts && action === 'post') {
+      return fail(res, 503, 'Posting is temporarily disabled by the administrator.', { locked: true });
+    }
+    if (lock.comments && action === 'comment') {
+      return fail(res, 503, 'Comments are temporarily disabled by the administrator.', { locked: true });
+    }
     return await handlePost(req, res, body);
   } catch (err) {
     const status = (err && err.status) || 500;
