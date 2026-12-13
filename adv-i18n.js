@@ -460,7 +460,7 @@
     ['Scan finished with errors.', 'Szkennelés hibákkal fejeződött be.', 'Scan mit Fehlern beendet.', 'Escaneo finalizado con errores.'],
     ['Scan failed: ', 'Szkennelés sikertelen: ', 'Scan fehlgeschlagen: ', 'Escaneo fallido: '],
     ['Stopped by user.', 'Felhasználó által leállítva.', 'Vom Benutzer gestoppt.', 'Detenido por el usuario.'],
-    ['Agent error', 'Ügynökhba', 'Agent-Fehler', 'Error del agente'],
+    ['Agent error', 'Ügynökhiba', 'Agent-Fehler', 'Error del agente'],
     ['Local agent did not accept the scan.', 'A helyi ügynök nem fogadta el a szkennelést.', 'Der lokale Agent hat den Scan nicht akzeptiert.', 'El agente local no aceptó el escaneo.'],
     ['No job id returned by cloud scanner.', 'A felhőszkenner nem adott vissza feladat-azonosítót.', 'Cloud-Scanner hat keine Job-ID zurückgegeben.', 'El escáner en la nube no devolvió id de trabajo.'],
     ['duration ', 'időtartam ', 'Dauer ', 'duración '],
