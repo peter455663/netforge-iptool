@@ -1,0 +1,12 @@
+{
+  "name": "netforge-local-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NETFORGE Local Agent: localhost-only bridge for local network intelligence.",
+  "scripts": {
+    "start": "node agent.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
