@@ -5,7 +5,8 @@
   "description": "NETFORGE — IP, DNS, routing, TLS, website intelligence and developer workbench",
   "scripts": {
     "dev": "node dev-server.cjs",
-    "start": "node dev-server.cjs"
+    "start": "node dev-server.cjs",
+    "build": "echo 'No build step required'
   },
   "engines": {
     "node": ">=20"
