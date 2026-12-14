@@ -47,6 +47,7 @@
   let currentJob = null;
 
   function selectedModules() { return MODULES.filter((m) => state.modules[m.id]).map((m) => m.id); }
+  function t(text) { return (NF && typeof NF.t === 'function') ? NF.t(text) : text; }
 
   function pageHTML() {
     const moduleRows = MODULES.map((m) => `
@@ -86,7 +87,7 @@
         </section>
 
         <section class="panel" style="margin-top:12px">
-          <div class="panel-head"><span>MODULES</span><span id="ni-mod-count">${selectedModules().length} selected</span></div>
+          <div class="panel-head"><span>MODULES</span><span id="ni-mod-count">${selectedModules().length} ${t('selected')}</span></div>
           <div class="nf-panel-body">
             <div class="nf-row" style="margin-bottom:8px">
               <button class="btn secondary" type="button" id="ni-select-all" style="width:auto">Select all</button>
@@ -348,7 +349,7 @@
     function refreshCount() {
       const n = selectedModules().length;
       const el = document.getElementById('ni-mod-count');
-      if (el) el.textContent = n + ' selected';
+      if (el) el.textContent = n + ' ' + t('selected');
     }
     root.querySelectorAll('[data-ni-module]').forEach((cb) => cb.addEventListener('change', () => { collectState(root); refreshCount(); }));
 

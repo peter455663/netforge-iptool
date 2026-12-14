@@ -403,6 +403,7 @@
     ['NETFORGE / NETWORK INTELLIGENCE', 'NETFORGE / HÁLÓZATI INTELLIGENCIA', 'NETFORGE / NETZWERK-INTELLIGENZ', 'NETFORGE / INTELIGENCIA DE RED'],
     ['One unified interface for Wi-Fi security audit, network discovery, Nmap, traffic analysis and device monitoring across cloud and local environments.', 'Egy egységes felület a Wi-Fi-biztonsági audit, a hálózatfelfedezés, az Nmap, a forgalomelemzés és az eszközfigyelés számára felhő és helyi környezetben.', 'Eine einheitliche Oberfläche für Wi-Fi-Sicherheitsaudit, Netzwerkerkennung, Nmap, Verkehrsanalyse und Geräteüberwachung in Cloud- und lokalen Umgebungen.', 'Una interfaz unificada para auditoría de seguridad Wi-Fi, descubrimiento de red, Nmap, análisis de tráfico y monitorización de dispositivos en entornos cloud y locales.'],
     ['EXECUTION ENVIRONMENT', 'VÉGREHAJTÁSI KÖRNYEZET', 'AUSFÜHRUNGSUMGEBUNG', 'ENTORNO DE EJECUCIÓN'],
+    ['Environment', 'Környezet', 'Umgebung', 'Entorno'],
     ['Cloud Scanner (remote backend)', 'Felhőszkenner (távoli backend)', 'Cloud-Scanner (Remote-Backend)', 'Escáner en la nube (backend remoto)'],
     ['Local Network Scanner (Windows agent)', 'Helyi hálózatszkenner (Windows-ügynök)', 'Lokaler Netzwerk-Scanner (Windows-Agent)', 'Escáner de red local (agente Windows)'],
     ['Runs on the remote scanning backend. Analyzes cloud-side targets and traffic. Does not see your home network.', 'A távoli szkennelő backenden fut. Felhőoldali célokat és forgalmat elemz. Nem látja a saját otthoni hálózatodat.', 'Läuft auf dem Remote-Scan-Backend. Analysiert Cloud-Ziele und -Verkehr. Sieht dein Heimnetz nicht.', 'Se ejecuta en el backend de escaneo remoto. Analiza objetivos y tráfico del lado cloud. No ve tu red doméstica.'],
@@ -412,6 +413,7 @@
     ['token printed by the agent', 'az ügynök által kiírt token', 'vom Agent ausgegebener Token', 'token impreso por el agente'],
     ['The agent runs on your own machine and binds only to localhost. It never exposes your network publicly.', 'Az ügynök a saját gépeden fut, és csak a localhosthoz kötődik. Soha nem teszi nyilvánossá a hálózatodat.', 'Der Agent läuft auf deinem eigenen Rechner und bindet nur an localhost. Er stellt dein Netzwerk nie öffentlich bereit.', 'El agente se ejecuta en tu propio equipo y se vincula solo a localhost. Nunca expone tu red públicamente.'],
     ['MODULES', 'MODULOK', 'MODULE', 'MÓDULOS'],
+    ['Only selected modules execute. No scan starts automatically. Every scan requires explicit consent.', 'Csak a kiválasztott modulok futnak. Semmilyen szkennelés nem indul automatikusan. Minden szkenneléshez kifejezett engedély szükséges.', 'Nur ausgewählte Module werden ausgeführt. Kein Scan startet automatisch. Jeder Scan erfordert eine ausdrückliche Zustimmung.', 'Solo se ejecutan los módulos seleccionados. Ningún escaneo se inicia automáticamente. Todo escaneo requiere consentimiento explícito.'],
     ['selected', 'kiválasztva', 'ausgewählt', 'seleccionados'],
     ['Select all', 'Összes kiválasztása', 'Alle auswählen', 'Seleccionar todo'],
     ['Clear selection', 'Kiválasztás törlése', 'Auswahl löschen', 'Limpiar selección'],
@@ -563,6 +565,14 @@
       return (labelDict[lang] && labelDict[lang][en]) || en;
     };
     NF.fmt.label.__i18n = true;
+  }
+
+  if (NF && !NF.t) {
+    NF.t = function (text) {
+      const lang = localStorage.getItem('nf-language') || 'en';
+      const map = { hu: nfHu, de: nfDe, es: nfEs }[lang];
+      return (map && map[text]) || text;
+    };
   }
 
   if (typeof nfTranslate === 'function') nfTranslate();
