@@ -18,6 +18,7 @@ const HANDLERS = {
   reports: require('../lib/reports-api'),
   analytics: require('../lib/analytics-api'),
   health: require('../lib/health-api'),
+  network: require('../lib/network-api'),
 };
 
 module.exports = async function handler(req, res) {
