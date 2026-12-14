@@ -82,6 +82,10 @@
                 </label>
               </div>
               <div class="nf-hint">The agent runs on your own machine and binds only to localhost. It never exposes your network publicly.</div>
+              <div class="button-row" style="margin-top:8px">
+                <button class="btn secondary" type="button" id="ni-agent-test" style="width:auto">Test agent</button>
+              </div>
+              <div id="ni-agent-health" class="nf-note" style="margin-top:8px"></div>
             </div>
           </div>
         </section>
@@ -238,12 +242,46 @@
     });
   }
 
+  function agentBase() { return (state.agentUrl || LOCAL_AGENT_DEFAULT).replace(/\/$/, ''); }
+
+  async function agentHealth() {
+    const r = await fetch(agentBase() + '/health', { cache: 'no-store' });
+    const h = await r.json();
+    if (!r.ok) throw new Error(h.error || ('HTTP ' + r.status));
+    return h;
+  }
+
+  async function checkAgent() {
+    const el = document.getElementById('ni-agent-health');
+    if (el) el.textContent = 'Checking agent…';
+    try {
+      const h = await agentHealth();
+      const yes = t('installed');
+      const no = t('missing');
+      if (el) {
+        el.innerHTML = '<b>' + NF.esc(t('Agent is running.')) + '</b><br>' +
+          'Nmap: ' + (h.nmap ? yes : no) + '<br>' +
+          'Wireshark / TShark: ' + (h.tshark ? yes : no) +
+          ((h.nmap && h.tshark) ? '' : '<br>' + NF.esc(t('Install Nmap and Wireshark with the Windows installer (local-agent/install.ps1).')));
+      }
+      return h;
+    } catch (e) {
+      if (el) el.innerHTML = NF.esc(t('Local agent is not reachable. Install and start it on this PC.')) + '<br><small>' + NF.esc(e.message || String(e)) + '</small>';
+      return null;
+    }
+  }
+
   async function runLocal(payload) {
-    const base = (state.agentUrl || LOCAL_AGENT_DEFAULT).replace(/\/$/, '');
+    const base = agentBase();
     const token = state.agentToken || '';
     const headers = { 'Content-Type': 'application/json' };
     if (token) headers['X-NETFORGE-Token'] = token;
-    const r = await fetch(base + '/scan', { method: 'POST', headers, body: JSON.stringify(payload) });
+    let r;
+    try {
+      r = await fetch(base + '/scan', { method: 'POST', headers, body: JSON.stringify(payload) });
+    } catch (_) {
+      throw new Error(t('Local agent is not reachable. Install and start it on this PC.'));
+    }
     const created = await r.json();
     if (!r.ok || !created.jobId) throw new Error(created.error || 'Local agent did not accept the scan.');
     currentJob = created.jobId;
@@ -362,6 +400,15 @@
       MODULES.forEach((m) => { state.modules[m.id] = false; });
       root.querySelectorAll('[data-ni-module]').forEach((cb) => cb.checked = false);
       saveState(state); refreshCount();
+    });
+
+    const testBtn = root.querySelector('#ni-agent-test');
+    if (testBtn) testBtn.addEventListener('click', checkAgent);
+    checkAgent().then((h) => {
+      if (h && state.env === 'cloud') {
+        const note = document.getElementById('ni-env-note');
+        if (note) note.innerHTML = 'Local agent detected on this PC. Choose "Local Network Scanner" to run Nmap and TShark here.';
+      }
     });
 
     root.querySelector('#ni-start').addEventListener('click', () => startScan(root));

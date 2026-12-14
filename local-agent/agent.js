@@ -48,10 +48,31 @@ function hasBinary(bin) {
   });
 }
 
+// Default install locations, for tools that are installed but not on PATH.
+const BIN_FALLBACKS = {
+  nmap: process.platform === 'win32'
+    ? ['C:\\Program Files (x86)\\Nmap\\nmap.exe', 'C:\\Program Files\\Nmap\\nmap.exe']
+    : ['/usr/bin/nmap', '/usr/local/bin/nmap'],
+  tshark: process.platform === 'win32'
+    ? ['C:\\Program Files\\Wireshark\\tshark.exe', 'C:\\Program Files (x86)\\Wireshark\\tshark.exe']
+    : ['/usr/bin/tshark', '/usr/local/bin/tshark'],
+};
+
+// Returns the command to use (name on PATH, or a full path), or null when missing.
+async function resolveBinary(bin) {
+  if (await hasBinary(bin)) return bin;
+  for (const candidate of BIN_FALLBACKS[bin] || []) {
+    try {
+      if (require('node:fs').existsSync(candidate)) return candidate;
+    } catch (_) {}
+  }
+  return null;
+}
+
 function runCmd(cmd, args, timeoutMs) {
   return new Promise((resolve) => {
     let stdout = '', stderr = '';
-    const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32' });
+    const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     const t = setTimeout(() => { try { child.kill(); } catch (_) {} }, timeoutMs);
     child.stdout.on('data', (d) => { stdout += d; });
     child.stderr.on('data', (d) => { stderr += d; });
@@ -177,12 +198,12 @@ async function runJob(job) {
     if (mods.includes('nmap')) {
       job.progress = 45;
       const ports = job.ports.length ? job.ports : [80, 443];
-      const available = await hasBinary('nmap');
-      if (!available) {
-        result.modules.nmap = { available: false, error: 'nmap is not installed. Install Nmap or use the agent installer.', ports };
+      const nmapPath = await resolveBinary('nmap');
+      if (!nmapPath) {
+        result.modules.nmap = { available: false, error: 'nmap is not installed. Run the NETFORGE installer again or install Nmap from nmap.org.', ports };
       } else {
         const args = ['-sT', '-Pn', '-n', '--open', '-p', ports.join(','), '-oG', '-', job.target || '127.0.0.1'];
-        const r = await runCmd('nmap', args, Math.min(job.duration * 1000, 120000));
+        const r = await runCmd(nmapPath, args, Math.min(job.duration * 1000, 120000));
         // parse grepable
         const parsedPorts = [];
         let host = null;
@@ -194,22 +215,22 @@ async function runJob(job) {
             if (m) parsedPorts.push({ port: Number(m[1]), state: m[2], protocol: m[3] });
           }
         }
-        result.modules.nmap = { available: true, target: job.target, ports, raw: r.stdout.slice(0, 20000), stderr: r.stderr.slice(0, 4000), parsed: { host, ports: parsedPorts } };
+        result.modules.nmap = { available: true, binary: nmapPath, target: job.target, ports, raw: r.stdout.slice(0, 20000), stderr: r.stderr.slice(0, 4000), parsed: { host, ports: parsedPorts } };
       }
     }
 
     if (mods.includes('traffic')) {
       job.progress = 65;
-      const available = await hasBinary('tshark');
-      if (!available) {
-        result.modules.traffic = { available: false, error: 'tshark is not installed. Install Wireshark/TShark.' };
+      const tsharkPath = await resolveBinary('tshark');
+      if (!tsharkPath) {
+        result.modules.traffic = { available: false, error: 'tshark is not installed. Run the NETFORGE installer again or install Wireshark from wireshark.org.' };
       } else {
         const iface = process.env.CAPTURE_INTERFACE || '';
         const args = [];
         if (iface) args.push('-i', iface);
         args.push('-a', 'duration:' + Math.min(job.duration, 20), '-q', '-z', 'io,phs');
-        const r = await runCmd('tshark', args, (Math.min(job.duration, 20) + 10) * 1000);
-        result.modules.traffic = { available: true, interface: iface || 'default', raw: r.stdout.slice(0, 40000), stderr: r.stderr.slice(0, 4000), exitCode: r.code };
+        const r = await runCmd(tsharkPath, args, (Math.min(job.duration, 20) + 10) * 1000);
+        result.modules.traffic = { available: true, binary: tsharkPath, interface: iface || 'default', raw: r.stdout.slice(0, 40000), stderr: r.stderr.slice(0, 4000), exitCode: r.code };
       }
     }
 
@@ -247,8 +268,17 @@ const server = http.createServer(async (req, res) => {
   if (!originOk(req)) { sendJson(res, 403, { ok: false, error: 'Origin not allowed.' }); return; }
 
   if (path === '/health') {
-    const [nmap, tshark] = await Promise.all([hasBinary('nmap'), hasBinary('tshark')]);
-    return sendJson(res, 200, { ok: true, service: 'netforge-local-agent', version: '1.0.0', nmap, tshark, platform: process.platform, time: new Date().toISOString() });
+    const [nmapPath, tsharkPath] = await Promise.all([resolveBinary('nmap'), resolveBinary('tshark')]);
+    return sendJson(res, 200, {
+      ok: true,
+      service: 'netforge-local-agent',
+      version: '1.1.0',
+      nmap: Boolean(nmapPath),
+      tshark: Boolean(tsharkPath),
+      paths: { nmap: nmapPath, tshark: tsharkPath },
+      platform: process.platform,
+      time: new Date().toISOString(),
+    });
   }
 
   // all other endpoints require token

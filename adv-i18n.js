@@ -468,6 +468,14 @@
     ['duration ', 'időtartam ', 'Dauer ', 'duración '],
     ['Scan ', 'Szkennelés ', 'Scan ', 'Escaneo '],
     ['Starting ', 'Indítás ', 'Startet ', 'Iniciando '],
+    ['Test agent', 'Ügynök tesztelése', 'Agent testen', 'Probar agente'],
+    ['Checking agent…', 'Ügynök ellenőrzése…', 'Agent wird geprüft…', 'Comprobando agente…'],
+    ['Agent is running.', 'Az ügynök fut.', 'Der Agent läuft.', 'El agente está en ejecución.'],
+    ['installed', 'telepítve', 'installiert', 'instalado'],
+    ['missing', 'hiányzik', 'fehlt', 'falta'],
+    ['Install Nmap and Wireshark with the Windows installer (local-agent/install.ps1).', 'Telepítsd az Nmapot és a Wiresharkot a Windows-telepítővel (local-agent/install.ps1).', 'Installiere Nmap und Wireshark mit dem Windows-Installer (local-agent/install.ps1).', 'Instala Nmap y Wireshark con el instalador de Windows (local-agent/install.ps1).'],
+    ['Local agent is not reachable. Install and start it on this PC.', 'A helyi ügynök nem érhető el. Telepítsd és indítsd el ezen a gépen.', 'Der lokale Agent ist nicht erreichbar. Installiere und starte ihn auf diesem PC.', 'El agente local no está accesible. Instálalo e inícialo en este equipo.'],
+    ['Local agent detected on this PC. Choose "Local Network Scanner" to run Nmap and TShark here.', 'Helyi ügynök található ezen a gépen. Válaszd a „Helyi hálózatszkenner” opciót az Nmap és a TShark futtatásához.', 'Lokaler Agent auf diesem PC gefunden. Wähle „Lokaler Netzwerk-Scanner“, um Nmap und TShark hier auszuführen.', 'Agente local detectado en este equipo. Elige «Escáner de red local» para ejecutar Nmap y TShark aquí.'],
   ];
 
   for (const [en, hu, de, es] of rows) { nfHu[en] = hu; nfDe[en] = de; nfEs[en] = es; }
