@@ -1,7 +1,4 @@
 {
-  "buildCommand": "",
-  "outputDirectory": ".",
-  "installCommand": "echo 'No install needed'",
   "cleanUrls": true,
   "trailingSlash": false,
   "functions": {
