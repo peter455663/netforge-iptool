@@ -225,6 +225,11 @@
 
   async function runCloud(payload) {
     const created = await NF.api('network', { method: 'POST', body: payload });
+    // The built-in cloud scan answers in a single response; a separate scanner service returns a job id.
+    if (created && created.status === 'completed' && created.result) {
+      setProgress(100, 'done');
+      return created.result;
+    }
     if (!created || !created.jobId) throw new Error('No job id returned by cloud scanner.');
     currentJob = created.jobId;
     // poll
