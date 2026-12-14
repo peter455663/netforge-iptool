@@ -26,6 +26,7 @@ Copy-Item -Path (Join-Path $PSScriptRoot "package.json") -Destination $InstallDi
 # Generate a token
 $token = "nf_" + ([guid]::NewGuid().ToString("N"))
 [Environment]::SetEnvironmentVariable("NETFORGE_AGENT_TOKEN", $token, "User")
+$env:NETFORGE_AGENT_TOKEN = $token
 
 # Create a startup shortcut
 $WshShell = New-Object -ComObject WScript.Shell

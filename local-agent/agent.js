@@ -78,7 +78,7 @@ async function wifiInfo() {
     if (process.platform === 'win32') {
       const r = await runCmd('netsh', ['wlan', 'show', 'interfaces'], 10000);
       info.raw = r.stdout;
-      const m = (k) => { const re = new RegExp(k + '\\s*:\\s*(.+)', 'i'); const mm = r.stdout.match(re); return mm ? mm[1].trim() : null; };
+      const m = (k) => { const re = new RegExp('^\\s*' + k + '\\s*:\\s*(.+)', 'im'); const mm = r.stdout.match(re); return mm ? mm[1].trim() : null; };
       info.ssid = m('SSID');
       info.encryption = m('Authentication') || m('Cipher');
       info.channel = m('Channel');
